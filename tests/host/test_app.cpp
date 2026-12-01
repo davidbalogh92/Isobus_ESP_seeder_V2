@@ -1,6 +1,7 @@
 // Az ISOBUS alkalmazásréteg tiszta függvényeinek unit tesztjei: TC geometria, kondenzált
 // munkaállapot, DDOP felépítés minden gépváltozatra, VT szövegkódolás, geometria-vázlat választás.
 #include "aux_n.hpp"
+#include "aux_label_protocol.h"
 #include "ext_display.hpp"
 #include "wifi_service.hpp"
 #include "keya.hpp"
@@ -484,6 +485,69 @@ TEST(aux_assignments_roundtrip) {
     // régi poolból maradt, ismeretlen funkció nem töltődik vissza
     aux.store(9, 0, {{123, 1, 2}, {vt::AUX_ACK, 2, 2}});
     CHECK(aux.load(9, 0).size() == 1);
+}
+
+TEST(aux_labels_for_joystick) {
+    // a joystick címke üzenetei (protocol/aux_label_protocol.h)
+    app::AuxN aux([](std::uint16_t, std::uint8_t) {});
+    aux.set_storage([] { return std::vector<std::uint8_t>(); }, [](const std::vector<std::uint8_t> &) { return true; });
+    const std::uint64_t joy = 0xA00081000001ULL, other = 0xA00081000002ULL;
+    std::vector<std::vector<std::uint8_t>> sent;
+    std::uint8_t master = AUXL_STATE_OFF;
+    auto resolve = [&](std::uint64_t n) -> std::uint8_t { return n == joy ? 0x91 : 0xFE; };
+    auto state = [&](std::uint16_t fn) -> std::uint8_t { return fn == vt::AUX_MASTER ? master : AUXL_STATE_NONE; };
+    auto send = [&](const std::uint8_t *f) {
+        sent.emplace_back(f, f + AUXL_FRAME_LEN);
+        return true;
+    };
+    auto tick = [&](std::uint32_t t, int n = 8) {
+        for (int i = 0; i < n; ++i) aux.label_tick(t, resolve, state, send);
+    };
+    auto find = [&](std::uint16_t input) -> const std::vector<std::uint8_t> * {
+        for (auto it = sent.rbegin(); it != sent.rend(); ++it) {
+            auxl_label_t l{};
+            if (auxl_decode(it->data(), it->size(), &l) && l.input_obj == input) return &*it;
+        }
+        return nullptr;
+    };
+    // nincs hozzárendelés: nem megy semmi
+    tick(0);
+    CHECK(sent.empty());
+    // hozzárendelés: azonnal mindkét sor, a címmel, katalógussal, jelzőkkel
+    aux.store(joy, 1, {{vt::AUX_MASTER, 200, 2}, {vt::AUX_CRANK, 201, 2}});
+    aux.store(other, 1, {{vt::AUX_LAMP1, 200, 2}});   // nincs a buszon: nem küldjük
+    tick(10);
+    auxl_label_t l{};
+    CHECK(find(200) && auxl_decode(find(200)->data(), 8, &l));
+    CHECK(l.msg == AUXL_MSG_LABEL && l.input_addr == 0x91 && l.catalog == AUXL_CAT_MASTER);
+    CHECK((l.flags & AUXL_FLAG_TOGGLE) && l.state == AUXL_STATE_OFF);
+    CHECK(find(201) && auxl_decode(find(201)->data(), 8, &l));
+    CHECK(l.catalog == AUXL_CAT_CRANK && (l.flags & AUXL_FLAG_HOLD) && l.state == AUXL_STATE_NONE);
+    for (const auto &f : sent) CHECK(f[1] == 0x91);
+    // állapotváltás: azonnal, a lassú kör előtt
+    sent.clear();
+    master = AUXL_STATE_ON;
+    tick(20, 1);
+    CHECK(find(200) && auxl_decode(find(200)->data(), 8, &l) && l.state == AUXL_STATE_ON);
+    CHECK(!find(201));
+    // lassú kör: AUXL_REFRESH_MS után minden sor újra
+    sent.clear();
+    tick(20 + AUXL_REFRESH_MS, 4);
+    CHECK(find(200) && find(201));
+    // a MASTER lekerül a 200-asról: törlés megy ki, a 201 marad
+    sent.clear();
+    aux.store(joy, 1, {{vt::AUX_CRANK, 201, 2}});
+    tick(30 + AUXL_REFRESH_MS, 4);
+    CHECK(find(200) && auxl_decode(find(200)->data(), 8, &l) && l.msg == AUXL_MSG_CLEAR);
+    // a küldés sikertelen: nem akad el, a következő körben újra
+    sent.clear();
+    aux.label_tick(40 + 2 * AUXL_REFRESH_MS, resolve, state, [](const std::uint8_t *) { return false; });
+    tick(40 + 4 * AUXL_REFRESH_MS, 4);
+    CHECK(find(201));
+    // a katalógus: minden pool funkciónak van száma
+    for (const auto &f : vt::AUX_FUNCTIONS) CHECK(app::AuxN::label_catalog(f.id, nullptr) != AUXL_CAT_NONE);
+    CHECK(auxl_is_label_id(0x18FFA591u) && !auxl_is_label_id(0x18EF2691u));
+    CHECK(aux.json().find("\"labels_sent\"") != std::string::npos);
 }
 
 TEST(aux_buttons_drive_functions) {

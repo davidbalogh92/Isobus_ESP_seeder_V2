@@ -7,6 +7,7 @@
 
 #include "aux_n.hpp"
 #include "ext_display.hpp"
+#include "aux_label_protocol.h"
 #include "keya.hpp"
 #include "wifi_service.hpp"
 #include "pool_scaler.hpp"
@@ -364,6 +365,7 @@ void SeederApp::update(float dt_s, const HwInputs &hw) {
     }
     if (!started_) return;
     update_ext_display(snap);
+    update_aux_labels(snap);
     watchdog(dt_s, snap.set.isobus_retry_s);
     if (tc_) tc_->update(snap);
     ui_timer_ += dt_s;
@@ -469,6 +471,37 @@ void SeederApp::ext_calib_hold(std::uint32_t now_ms) {
         ext_holding_ = false;
     }
     ext_hold_req_prev_ = req;
+}
+
+// AUX-N funkció címkék a joysticknak (protocol/aux_label_protocol.h): melyik gombján melyik funkciónk van,
+// és a kapcsolók állapota. Broadcast, a joystick a saját címére szóló sorokat veszi.
+void SeederApp::update_aux_labels(const Snapshot &snap) {
+    if (!ecu_ || !ecu_->get_address_valid()) return;
+    const seeder::Status &st = snap.st;
+    aux_->label_tick(
+        isobus::SystemTiming::get_timestamp_ms(),
+        [](std::uint64_t name) -> std::uint8_t {
+            for (const auto &cf : isobus::CANNetworkManager::CANNetwork.get_control_functions(false))
+                if (cf && cf->get_address_valid() && cf->get_NAME().get_full_name() == name) return cf->get_address();
+            return 0xFE;
+        },
+        [&st](std::uint16_t fn) -> std::uint8_t {
+            auto onoff = [](bool b) { return static_cast<std::uint8_t>(b ? AUXL_STATE_ON : AUXL_STATE_OFF); };
+            switch (fn) {
+            case vt::AUX_MASTER: return onoff(st.master);
+            case vt::AUX_METER1: return onoff(st.meter[0].enabled);
+            case vt::AUX_METER2: return onoff(st.meter[1].enabled);
+            case vt::AUX_SEC_AUTO: return onoff(st.sec_auto);
+            case vt::AUX_LAMP1: return onoff(st.lamp[0]);
+            case vt::AUX_LAMP2: return onoff(st.lamp[1]);
+            case vt::AUX_VALVE: return onoff(st.valve_marker);
+            default: return AUXL_STATE_NONE;
+            }
+        },
+        [this](const std::uint8_t *f) {
+            return isobus::CANNetworkManager::CANNetwork.send_can_message(AUXL_PGN, f, AUXL_FRAME_LEN, ecu_, nullptr,
+                                                                         isobus::CANIdentifier::CANPriority::PriorityDefault6);
+        });
 }
 
 void SeederApp::update_ext_display(const Snapshot &snap) {

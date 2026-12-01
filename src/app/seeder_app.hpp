@@ -115,6 +115,7 @@ public:
     ExtDisplay &ext_display() { return *ext_; }
     /// a kijelzőnek küldendő gépállapot egy pillanatképből (a mérleg stabilitásához ciklusonként hívandó)
     ExtDisplayMachine ext_display_machine(const Snapshot &snap, std::uint32_t now_ms);
+    void update_aux_labels(const Snapshot &snap);
     /// a panelen van-e mérlegbemenet (HX711); RCv1.7-en nincs → a kijelző nem kap mérleg-funkciót
     void set_board_has_scale(bool on) { board_scale_ = on; }
     /// AUX-N bemenet közvetlenül (teszt / szimuláció): funkció objektum, value1.

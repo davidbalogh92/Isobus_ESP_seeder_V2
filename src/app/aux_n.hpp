@@ -8,6 +8,7 @@
 // Hordozható, CAN / AgIsoStack nélkül tesztelhető.
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -55,8 +56,30 @@ public:
     /// Diagnosztika (JSON objektum).
     std::string json() const;
 
+    // ---- Funkció címkék a joysticknak (protocol/aux_label_protocol.h, PGN 0xFFA5) ----
+    // A hozzárendelt funkciók katalógus-azonosítóját (ikon + név a joystickon) és a kapcsolók állapotát
+    // küldjük: lassú körben (AUXL_REFRESH_MS), hozzárendelés-változáskor és állapotváltáskor azonnal.
+    using ResolveAddr = std::function<std::uint8_t(std::uint64_t name)>;   ///< NAME → cím (>= 0xFE: nincs a buszon)
+    using FnState = std::function<std::uint8_t(std::uint16_t function)>;   ///< AUXL_STATE_*
+    using SendFrame = std::function<bool(const std::uint8_t *frame)>;      ///< 8 bájt, broadcast
+    void label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const FnState &state, const SendFrame &send);
+
+    /// Funkció → katalógus-azonosító (AUXL_CAT_*) és jelzők (AUXL_FLAG_*); 0 = nincs a katalógusban.
+    static std::uint16_t label_catalog(std::uint16_t function, std::uint8_t *flags);
+
 private:
     void ensure_loaded();
+    struct PendingLabel {
+        std::uint64_t name;
+        std::uint16_t input;
+        std::uint16_t function;   ///< 0xFFFF = törlés (a bemenetről lekerült a funkciónk)
+    };
+    void queue_device_labels(const AuxDevice &d);
+    std::deque<PendingLabel> pending_;
+    std::map<std::uint16_t, std::uint8_t> fn_state_;   ///< funkció → utolsó küldött állapot
+    std::uint32_t last_round_ms_ = 0;
+    bool round_due_ = true;
+    unsigned labels_sent_ = 0;
 
     KeyAction action_;
     LoadBlob load_blob_;
