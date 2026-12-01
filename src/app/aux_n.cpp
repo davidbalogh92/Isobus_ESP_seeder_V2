@@ -125,7 +125,10 @@ void AuxN::store(std::uint64_t name, std::uint16_t model, const std::vector<AuxA
     AuxDevice dev{name, model, list};
     for (auto it = devs_.begin(); it != devs_.end(); ++it)
         if (it->name == name && it->model == model) {
-            // joystick címke: azokról a bemenetekről, amelyekről lekerült a funkciónk, törlés megy ki
+            // joystick címke: a sorban álló régi sorok érvénytelenek (különben a régi ikon visszavillanna),
+            // azokról a bemenetekről pedig, amelyekről lekerült a funkciónk, törlés megy ki
+            for (auto p = pending_.begin(); p != pending_.end();)
+                p = p->name == name ? pending_.erase(p) : p + 1;
             for (const auto &old : it->list) {
                 bool still = false;
                 for (const auto &a : list)
@@ -165,9 +168,24 @@ std::uint16_t AuxN::label_catalog(std::uint16_t function, std::uint8_t *flags) {
     return cat;
 }
 
+// Egy bemenethez több funkciónk is tartozhat (a terminál engedi); a joystick egy ikont tud mutatni:
+// a legutóbb hozzárendeltet (a lista végén), különben a gombon felváltva villogna a kettő.
+static std::uint16_t shown_function(const AuxDevice &d, std::uint16_t input) {
+    std::uint16_t fn = 0xFFFF;
+    for (const auto &a : d.list)
+        if (a.input == input && find_fn(a.function)) fn = a.function;
+    return fn;
+}
+
 void AuxN::queue_device_labels(const AuxDevice &d) {
     for (const auto &a : d.list)
-        if (find_fn(a.function)) pending_.push_back({d.name, a.input, a.function});
+        if (find_fn(a.function) && shown_function(d, a.input) == a.function) pending_.push_back({d.name, a.input, a.function});
+}
+
+bool AuxN::still_assigned(const PendingLabel &p) const {
+    for (const auto &d : devs_)
+        if (d.name == p.name) return shown_function(d, p.input) == p.function;   // törlésnél: 0xFFFF = üres
+    return p.function == 0xFFFF;
 }
 
 void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const FnState &state, const SendFrame &send) {
@@ -189,7 +207,14 @@ void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const Fn
             if (!changed) continue;
             for (const auto &d : devs_)
                 for (const auto &a : d.list)
-                    if (a.function == fn) pending_.push_back({d.name, a.input, fn});
+                    if (a.function == fn && shown_function(d, a.input) == fn) pending_.push_back({d.name, a.input, fn});
+        }
+        // az eszköz most jelent meg a buszon (bekapcsolt / újraindult / új címet kapott): azonnal mindent
+        for (const auto &d : devs_) {
+            const std::uint8_t addr = resolve ? resolve(d.name) : 0xFF;
+            auto it = dev_addr_.find(d.name);
+            if ((it == dev_addr_.end() || it->second != addr) && addr < 0xFE) queue_device_labels(d);
+            dev_addr_[d.name] = addr;
         }
         // lassú kör: minden hozzárendelés (a később bekapcsolt joystick is megkapja)
         if (round_due_ || now_ms - last_round_ms_ >= AUXL_REFRESH_MS) {
@@ -202,6 +227,7 @@ void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const Fn
         while (!pending_.empty() && frames.size() < 4 * AUXL_FRAME_LEN) {
             const PendingLabel p = pending_.front();
             pending_.pop_front();
+            if (!still_assigned(p)) continue;   // közben megváltozott a hozzárendelés: elavult sor
             const std::uint8_t addr = resolve ? resolve(p.name) : 0xFF;
             if (addr >= 0xFE) continue;   // az eszköz nincs a buszon
             auxl_label_t l{};

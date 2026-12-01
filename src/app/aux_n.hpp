@@ -75,6 +75,8 @@ private:
         std::uint16_t function;   ///< 0xFFFF = törlés (a bemenetről lekerült a funkciónk)
     };
     void queue_device_labels(const AuxDevice &d);
+    bool still_assigned(const PendingLabel &p) const;   ///< küldéskor: érvényes-e még a sor
+    std::map<std::uint64_t, std::uint8_t> dev_addr_;    ///< eszköz NAME → utoljára látott cím (megjelenés figyelése)
     std::deque<PendingLabel> pending_;
     std::map<std::uint16_t, std::uint8_t> fn_state_;   ///< funkció → utolsó küldött állapot
     std::uint32_t last_round_ms_ = 0;

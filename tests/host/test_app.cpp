@@ -544,6 +544,36 @@ TEST(aux_labels_for_joystick) {
     aux.label_tick(40 + 2 * AUXL_REFRESH_MS, resolve, state, [](const std::uint8_t *) { return false; });
     tick(40 + 4 * AUXL_REFRESH_MS, 4);
     CHECK(find(201));
+    // elavult sor nem megy ki: a sorban álló régi címke helyett csak az új hozzárendelés
+    sent.clear();
+    aux.store(joy, 1, {{vt::AUX_LAMP1, 202, 2}, {vt::AUX_CRANK, 201, 2}});
+    tick(50 + 6 * AUXL_REFRESH_MS, 1);                     // lassú kör sorba áll (202 = LAMP1)
+    aux.store(joy, 1, {{vt::AUX_LAMP2, 202, 2}, {vt::AUX_CRANK, 201, 2}});   // átállítás, mielőtt kiment
+    tick(60 + 6 * AUXL_REFRESH_MS, 8);
+    for (const auto &f : sent) {
+        auxl_label_t x{};
+        CHECK(auxl_decode(f.data(), 8, &x));
+        CHECK(!(x.input_obj == 202 && x.catalog == AUXL_CAT_LAMP1 && &f == &sent.back()));
+    }
+    CHECK(find(202) && auxl_decode(find(202)->data(), 8, &l) && l.catalog == AUXL_CAT_LAMP2);
+    // egy bemeneten két funkciónk: csak a legutóbb hozzárendelt megy (nem villog felváltva)
+    sent.clear();
+    aux.store(joy, 1, {{vt::AUX_LAMP2, 202, 2}, {vt::AUX_ACK, 202, 2}, {vt::AUX_CRANK, 201, 2}});
+    tick(65 + 7 * AUXL_REFRESH_MS, 8);
+    for (const auto &f : sent) {
+        auxl_label_t x{};
+        CHECK(auxl_decode(f.data(), 8, &x));
+        if (x.input_obj == 202) CHECK(x.catalog == AUXL_CAT_ACK);
+    }
+    // a joystick (újra)megjelenik a buszon: azonnal megkapja, nem kell a lassú körre várni
+    bool online = false;
+    auto resolve2 = [&](std::uint64_t n) -> std::uint8_t { return online && n == joy ? 0x92 : 0xFE; };
+    tick(70 + 8 * AUXL_REFRESH_MS, 1);
+    sent.clear();
+    aux.label_tick(80 + 8 * AUXL_REFRESH_MS, resolve2, state, send);   // eltűnt
+    online = true;
+    aux.label_tick(90 + 8 * AUXL_REFRESH_MS, resolve2, state, send);   // megjelent, új címen
+    CHECK(!sent.empty() && sent.back()[1] == 0x92);
     // a katalógus: minden pool funkciónak van száma
     for (const auto &f : vt::AUX_FUNCTIONS) CHECK(app::AuxN::label_catalog(f.id, nullptr) != AUXL_CAT_NONE);
     CHECK(auxl_is_label_id(0x18FFA591u) && !auxl_is_label_id(0x18EF2691u));
