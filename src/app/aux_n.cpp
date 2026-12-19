@@ -125,20 +125,9 @@ void AuxN::store(std::uint64_t name, std::uint16_t model, const std::vector<AuxA
     AuxDevice dev{name, model, list};
     for (auto it = devs_.begin(); it != devs_.end(); ++it)
         if (it->name == name && it->model == model) {
-            // joystick címke: a sorban álló régi sorok érvénytelenek (különben a régi ikon visszavillanna),
-            // azokról a bemenetekről pedig, amelyekről lekerült a funkciónk, törlés megy ki
-            for (auto p = pending_.begin(); p != pending_.end();)
-                p = p->name == name ? pending_.erase(p) : p + 1;
-            for (const auto &old : it->list) {
-                bool still = false;
-                for (const auto &a : list)
-                    if (a.input == old.input && find_fn(a.function)) still = true;
-                if (!still && find_fn(old.function)) pending_.push_back({name, old.input, 0xFFFF});
-            }
             devs_.erase(it);
             break;
         }
-    queue_device_labels(dev);   // az új / megváltozott hozzárendelés azonnal
     devs_.insert(devs_.begin(), dev);   // a legutóbb használt elöl
     if (devs_.size() > MAX_DEVICES) devs_.resize(MAX_DEVICES);
     ++stores_;
@@ -183,12 +172,13 @@ void AuxN::queue_device_labels(const AuxDevice &d) {
 }
 
 bool AuxN::still_assigned(const PendingLabel &p) const {
-    for (const auto &d : devs_)
+    for (const auto &d : active_)
         if (d.name == p.name) return shown_function(d, p.input) == p.function;   // törlésnél: 0xFFFF = üres
     return p.function == 0xFFFF;
 }
 
-void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const FnState &state, const SendFrame &send) {
+void AuxN::label_tick(std::uint32_t now_ms, const std::vector<AuxDevice> &active, const ResolveAddr &resolve,
+                      const FnState &state, const SendFrame &send) {
     // a kapcsolók állapota a zár NÉLKÜL (a hívó a pillanatképből olvas)
     std::uint8_t st[sizeof(vt::AUX_FUNCTIONS) / sizeof(vt::AUX_FUNCTIONS[0])];
     for (std::size_t i = 0; i < sizeof(st); ++i) st[i] = state ? state(vt::AUX_FUNCTIONS[i].id) : AUXL_STATE_NONE;
@@ -198,6 +188,33 @@ void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const Fn
     {
         std::lock_guard<std::mutex> g(mx_);
         ensure_loaded();
+        // az aktív hozzárendelés változott: az érintett bemenetek sorban álló régi sorai törlődnek (nem villan
+        // vissza a régi ikon), és azonnal megy az új címke - vagy a törlés, ha a bemenetről lekerült a funkciónk
+        // (pl. a terminálon egy másik géphez rendelték)
+        auto find_dev = [](const std::vector<AuxDevice> &v, std::uint64_t name) -> const AuxDevice * {
+            for (const auto &d : v)
+                if (d.name == name) return &d;
+            return nullptr;
+        };
+        std::vector<std::uint64_t> names;
+        for (const auto &d : active_) names.push_back(d.name);
+        for (const auto &d : active) names.push_back(d.name);
+        for (std::uint64_t name : names) {
+            const AuxDevice *was = find_dev(active_, name), *now = find_dev(active, name);
+            std::vector<std::uint16_t> inputs;
+            for (const AuxDevice *d : {was, now})
+                if (d)
+                    for (const auto &a : d->list) inputs.push_back(a.input);
+            for (std::uint16_t in : inputs) {
+                const std::uint16_t a = was ? shown_function(*was, in) : 0xFFFF;
+                const std::uint16_t b = now ? shown_function(*now, in) : 0xFFFF;
+                if (a == b) continue;
+                for (auto p = pending_.begin(); p != pending_.end();)
+                    p = (p->name == name && p->input == in) ? pending_.erase(p) : p + 1;
+                if (now) pending_.push_back({name, in, b});   // eltűnt eszköznek nincs mit küldeni
+            }
+        }
+        active_ = active;
         // állapotváltás: az érintett sorok azonnal
         for (std::size_t i = 0; i < sizeof(st); ++i) {
             const std::uint16_t fn = vt::AUX_FUNCTIONS[i].id;
@@ -205,12 +222,12 @@ void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const Fn
             const bool changed = it != fn_state_.end() && it->second != st[i];
             fn_state_[fn] = st[i];
             if (!changed) continue;
-            for (const auto &d : devs_)
+            for (const auto &d : active_)
                 for (const auto &a : d.list)
                     if (a.function == fn && shown_function(d, a.input) == fn) pending_.push_back({d.name, a.input, fn});
         }
         // az eszköz most jelent meg a buszon (bekapcsolt / újraindult / új címet kapott): azonnal mindent
-        for (const auto &d : devs_) {
+        for (const auto &d : active_) {
             const std::uint8_t addr = resolve ? resolve(d.name) : 0xFF;
             auto it = dev_addr_.find(d.name);
             if ((it == dev_addr_.end() || it->second != addr) && addr < 0xFE) queue_device_labels(d);
@@ -220,7 +237,7 @@ void AuxN::label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const Fn
         if (round_due_ || now_ms - last_round_ms_ >= AUXL_REFRESH_MS) {
             round_due_ = false;
             last_round_ms_ = now_ms;
-            for (const auto &d : devs_) queue_device_labels(d);
+            for (const auto &d : active_) queue_device_labels(d);
         }
         if (pending_.size() > 64) pending_.erase(pending_.begin(), pending_.end() - 64);   // elakadt küldés
         // ciklusonként legfeljebb 4 keret, hogy a buszt ne terheljük

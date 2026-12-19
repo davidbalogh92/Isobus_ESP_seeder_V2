@@ -62,7 +62,11 @@ public:
     using ResolveAddr = std::function<std::uint8_t(std::uint64_t name)>;   ///< NAME → cím (>= 0xFE: nincs a buszon)
     using FnState = std::function<std::uint8_t(std::uint16_t function)>;   ///< AUXL_STATE_*
     using SendFrame = std::function<bool(const std::uint8_t *frame)>;      ///< 8 bájt, broadcast
-    void label_tick(std::uint32_t now_ms, const ResolveAddr &resolve, const FnState &state, const SendFrame &send);
+    /// @param active a VT kliens AKTÍV hozzárendelései (AuxVtClient::active_aux_assignments), NEM a tárolt
+    ///               (preferált) lista: az csak visszaállításra való, és régi, másik gépre átrendelt sorokat is
+    ///               tartalmazhat - abból küldve két gép felváltva írta felül ugyanazt a joystick gombot.
+    void label_tick(std::uint32_t now_ms, const std::vector<AuxDevice> &active, const ResolveAddr &resolve,
+                    const FnState &state, const SendFrame &send);
 
     /// Funkció → katalógus-azonosító (AUXL_CAT_*) és jelzők (AUXL_FLAG_*); 0 = nincs a katalógusban.
     static std::uint16_t label_catalog(std::uint16_t function, std::uint8_t *flags);
@@ -77,6 +81,7 @@ private:
     void queue_device_labels(const AuxDevice &d);
     bool still_assigned(const PendingLabel &p) const;   ///< küldéskor: érvényes-e még a sor
     std::map<std::uint64_t, std::uint8_t> dev_addr_;    ///< eszköz NAME → utoljára látott cím (megjelenés figyelése)
+    std::vector<AuxDevice> active_;                    ///< az utolsó label_tick aktív hozzárendelései
     std::deque<PendingLabel> pending_;
     std::map<std::uint16_t, std::uint8_t> fn_state_;   ///< funkció → utolsó küldött állapot
     std::uint32_t last_round_ms_ = 0;
