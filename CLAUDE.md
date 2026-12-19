@@ -30,10 +30,24 @@ a felhasználóval** (nem találgatunk, nem döntünk helyette). Ismert eltéré
 * Új bemenet / kimenet felvételekor mindkét panelen ki kell jelölni a helyét (vagy megbeszélni, hogy az
   egyiken nincs), és frissíteni mindkét PINMAP-et és leírást.
 
+## AgIsoStack++ javítás (LockFreeQueue, több író szál)
+
+A CAN küldősor (`LockFreeQueue`, `utility/include/isobus/utility/thread_synchronization.hpp`) eredetileg
+csak egy író szálra biztonságos, nálunk viszont több szál küld (CAN frissítő szál: ETP; VT kliens szála:
+Working Set Maintenance; minden `send_can_message` hívó) → időnként elveszett egy ETP-keret, a VT bontotta
+a pool feltöltését. Javítás: `std::mutex` a `push` köré (a peek / pop egy olvasó, zár nélkül marad).
+
+* PlatformIO: `extra_scripts = pre:tools/pio_patch_agisostack.py` (logika: `tools/agisostack_patch.py`),
+  a `.pio/libdeps/<env>/…` fejlécen; PC-s build: ugyanaz a csere a `host/CMakeLists.txt`-ben.
+* Idempotens; nem illő mintánál (más AgIsoStack verzió) a fordítás hibával leáll.
+* **AgIsoStack verzióváltáskor felül kell vizsgálni** (van-e már ilyen javítás a könyvtárban, illik-e a
+  minta) – a `test_queue` (ctest: lockfree_queue_multi_writer) javítás nélkül elbukik.
+* A szálkezelést (VT kliens `initialize(true)`) nem alakítjuk át: a zár az általános javítás.
+
 ## Ellenőrzés
 
 * `python tools/gen_params.py` → `tools/pool/generate_pool.py --preview` (paraméter / VT változásnál)
-* `build-host`: `cmake ../host && make -j8 && ctest` (test_core, test_app, iop_check, isobus_sim)
+* `build-host`: `cmake ../host && make -j8 && ctest` (test_core, test_app, test_queue, iop_check, isobus_sim)
 * `python -m unittest discover -s tests/python`
 * VT-pool változásnál a Windows-program mintái: `build-host/web_demo 8099` + `tools/capture_vt_fixtures.py`
 * Push után a CI-nek mindkét panelre zöldnek kell lennie.
