@@ -12,7 +12,7 @@ Minden fejlesztés **mindkét panelre** készül, és mindkettőre fordul (CI: `
 |---|---|---|
 | Fordítási környezet | `waveshare_8di8ro` | `rcv17_16mb` (`SEEDER_BOARD_RCV17`, PSRAM nélkül) |
 | Kiadás | `VETOGEP_WAVESHARE_16MB_…` | `VETOGEP_RCV17_16MB_…` |
-| Leírás | README_HU.md | docs/HARDVER_RCV17_HU.md |
+| Leírás | README.md | docs/HARDVER_RCV17_HU.md |
 
 A panelfüggő rész csak a `src/esp/board.hpp` (lábak, képességek) és az `src/esp/io.cpp` (meghajtók);
 a mag (`src/core`, `include/seeder`) és az alkalmazásréteg (`src/app`) közös.

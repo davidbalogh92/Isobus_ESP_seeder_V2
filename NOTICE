@@ -1,0 +1,26 @@
+Vetőgép ISOBUS vezérlő / Seeder ISOBUS controller – ESP32-S3 (v2)
+(Isobus_ESP_seeder_V2, with the Windows program SeederVT in windows/)
+Copyright (C) 2026 Balogh Dávid
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+Public License (LICENSE) for more details.
+
+Third-party components keep their own licences:
+- AgIsoStack++ (Open-Agriculture, fetched at build time: platformio.ini lib_deps, host/CMakeLists.txt)
+  – MIT License. At build time tools/pio_patch_agisostack.py (tools/agisostack_patch.py) applies a small
+  fix to its LockFreeQueue (see CLAUDE.md); the library source in the repository is not modified.
+- ESP-IDF (Espressif, the firmware framework via PlatformIO, linked into the firmware) – Apache License 2.0;
+  its bundled components (e.g. FreeRTOS – MIT, lwIP – BSD 3-Clause, mbedTLS – Apache 2.0) keep their own
+  licences, see the ESP-IDF source.
+- .NET 8 runtime and Windows Forms (Microsoft, bundled into the self-contained Windows program
+  VETOGEP_WINDOWS_*.exe) – MIT License.
+- cpp-httplib (yhirose, only in the PC web demo host/ build, not in the firmware) – MIT License.
+- python-can (only used by the bench tool tools/keya/keya_test.py, installed by the user, not distributed)
+  – LGPL v3.
+- Build tools only, not distributed: PlatformIO (Apache 2.0), Pillow (MIT-CMU / HPND), NumPy (BSD 3-Clause);
+  the PC screen previews use the system's DejaVu fonts if present.
