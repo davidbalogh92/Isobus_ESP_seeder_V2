@@ -17,9 +17,8 @@ with ground drive and electromagnetic clutches or electric meter motors. It show
 board, a second board with fewer free pins) – see the pinout tables in the Hungarian section and
 [docs/HARDVER_RCV17_HU.md](docs/HARDVER_RCV17_HU.md).
 
-> ⚠️ **Work in progress.** The firmware runs on the test bench with a real terminal, joystick and meter drive. **None of
-> my systems (seeder, fertilizer spreader, sprayer, joystick, VT) has been tested in the field yet – so far only
-> on the bench.** The
+> ⚠️ **Work in progress.** The firmware runs on the test bench with a real terminal, joystick and meter drive. **The seeder controller
+> has not been tested in the field yet – so far only on the bench.** The
 > **enclosure, the power supply, the fuses and the implement / tractor wiring are still being designed** – the
 > current setup is a test bench, not yet a permanent installation on a machine.
 >
@@ -120,9 +119,8 @@ Task Controllerrel együttműködik (TC-BAS / TC-SEC / TC-GEO), és Wi-Fi-n webe
 Az alapokat a permetező-vezérlő adja (paraméterrendszer, web, OTA, tesztek), a VT stílusa és az
 ikonok az ESC vetőgép-monitorból jönnek.
 
-> ⚠️ **Fejlesztés alatt.** A firmware tesztpadon, valódi terminállal, joystickkal és adagolóhajtással működik. **Egyik
-> rendszerem (vetőgép, műtrágyaszóró, permetező, joystick, VT) sem vett még részt valós terepi teszten – eddig
-> csak tesztpadon működtek.** A
+> ⚠️ **Fejlesztés alatt.** A firmware tesztpadon, valódi terminállal, joystickkal és adagolóhajtással működik. **A vetőgépvezérlő
+> még nem vett részt valós terepi teszten – eddig csak tesztpadon működött.** A
 > **doboz (tokozás), a tápellátás, a biztosítékok és a gépi / traktoros kábelezés még készül** – a mostani
 > összeállítás tesztpad, még nem végleges gépi beépítés.
 >
