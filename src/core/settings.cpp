@@ -1,5 +1,6 @@
 #define SEEDER_PARAMS_IMPLEMENTATION
 #include "seeder/settings.hpp"
+#include "seeder/i18n.hpp"
 
 #include <cctype>
 #include <functional>
@@ -327,7 +328,7 @@ int settings_from_json(Settings &s, const char *json, std::string *error) {
     Reader r{json};
     r.ws();
     if (*r.p != '{') {
-        if (error) *error = "JSON objektum kell";
+        if (error) *error = tr("JSON objektum kell");
         return -1;
     }
     ++r.p;
@@ -338,25 +339,25 @@ int settings_from_json(Settings &s, const char *json, std::string *error) {
     for (;;) {
         r.ws();
         if (*r.p == '}') { ++r.p; break; }
-        if (!r.str(key)) { if (error) *error = "hibás kulcs"; return -1; }
+        if (!r.str(key)) { if (error) *error = tr("hibás kulcs"); return -1; }
         r.ws();
-        if (*r.p != ':') { if (error) *error = "hiányzó ':'"; return -1; }
+        if (*r.p != ':') { if (error) *error = tr("hiányzó ':'"); return -1; }
         ++r.p;
         r.ws();
         const int id = param_find(key.c_str());
         if (*r.p == '"') {
-            if (!r.str(sval)) { if (error) *error = "hibás szöveg"; return -1; }
+            if (!r.str(sval)) { if (error) *error = tr("hibás szöveg"); return -1; }
             if (id >= 0) {
                 if (PARAMS[id].kind == ParamKind::Str) {
                     if (!param_set_str(work, static_cast<std::uint16_t>(id), sval.c_str())) {
-                        if (error) *error = std::string("érvénytelen érték: ") + key;
+                        if (error) *error = std::string(tr("érvénytelen érték: ")) + key;
                         return -1;
                     }
                 } else {
                     char *end = nullptr;
                     const double v = std::strtod(sval.c_str(), &end);
                     if (end == sval.c_str() || !param_set(work, static_cast<std::uint16_t>(id), static_cast<float>(v))) {
-                        if (error) *error = std::string("érvénytelen érték: ") + key;
+                        if (error) *error = std::string(tr("érvénytelen érték: ")) + key;
                         return -1;
                     }
                 }
@@ -374,7 +375,7 @@ int settings_from_json(Settings &s, const char *json, std::string *error) {
         } else {
             char *end = nullptr;
             const double v = std::strtod(r.p, &end);
-            if (end == r.p) { if (error) *error = std::string("hibás szám: ") + key; return -1; }
+            if (end == r.p) { if (error) *error = std::string(tr("hibás szám: ")) + key; return -1; }
             r.p = end;
             if (id == P_motor_driver && v > 2.5 && v < 3.5) {
                 // 2.3-as előzetes: a Keya a motorvezérlők között volt → most a hajtás típusa
@@ -382,7 +383,7 @@ int settings_from_json(Settings &s, const char *json, std::string *error) {
                 ++applied;
             } else if (id >= 0) {
                 if (!param_set(work, static_cast<std::uint16_t>(id), static_cast<float>(v))) {
-                    if (error) *error = std::string("érvénytelen érték: ") + key;
+                    if (error) *error = std::string(tr("érvénytelen érték: ")) + key;
                     return -1;
                 }
                 ++applied;
@@ -391,7 +392,7 @@ int settings_from_json(Settings &s, const char *json, std::string *error) {
         r.ws();
         if (*r.p == ',') { ++r.p; continue; }
         if (*r.p == '}') { ++r.p; break; }
-        if (error) *error = "hiányzó ',' vagy '}'";
+        if (error) *error = tr("hiányzó ',' vagy '}'");
         return -1;
     }
     if (keya_legacy) {
@@ -404,20 +405,23 @@ int settings_from_json(Settings &s, const char *json, std::string *error) {
 }
 
 void schema_json_stream(const std::function<void(const std::string &)> &emit) {
-    // darabokban (fejléc, majd paraméterenként), hogy a web PSRAM nélkül se foglaljon egyben ~40 kB-ot
-    std::string out = "{\"groups\":[";
+    // darabokban (fejléc, majd paraméterenként), hogy a web PSRAM nélkül se foglaljon egyben ~40 kB-ot.
+    // A feliratok a felület nyelvén (tr); a "lang" mezőből a web / Windows-program tudja, melyiken.
+    std::string out = "{\"lang\":\"";
+    out += lang_code(lang());
+    out += "\",\"groups\":[";
     for (std::size_t g = 0; g < GROUP_COUNT; ++g) {
         if (g) out += ',';
         out += "{\"id\":\"";
         out += GROUPS[g].id;
         out += "\",\"label\":\"";
-        out += json_escape(GROUPS[g].label);
+        out += json_escape(tr(GROUPS[g].label));
         out += "\",\"icon\":\"";
         out += GROUPS[g].icon;
         out += "\"}";
     }
     out += "],\"vt_groups\":";
-    out += VT_GROUPS_JSON;
+    out += lang() == Lang::En ? VT_GROUPS_JSON_EN : VT_GROUPS_JSON;
     out += ",\"params\":[";
     emit(out);
     for (std::uint16_t i = 0; i < PARAM_COUNT; ++i) {
@@ -429,11 +433,11 @@ void schema_json_stream(const std::function<void(const std::string &)> &emit) {
         out += "\",\"group\":\"";
         out += d.group;
         out += "\",\"label\":\"";
-        out += json_escape(d.label);
+        out += json_escape(tr(d.label));
         out += "\",\"unit\":\"";
-        out += json_escape(d.unit);
+        out += json_escape(tr(d.unit));
         out += "\",\"help\":\"";
-        out += json_escape(d.help);
+        out += json_escape(tr(d.help));
         out += "\",\"feature\":\"";
         out += d.feature;
         out += "\",\"scope\":\"";
@@ -456,7 +460,7 @@ void schema_json_stream(const std::function<void(const std::string &)> &emit) {
             for (std::uint8_t k = 0; k < d.option_count; ++k) {
                 if (k) out += ',';
                 out += '"';
-                out += json_escape(d.options[k]);
+                out += json_escape(tr(d.options[k]));
                 out += '"';
             }
             out += ']';

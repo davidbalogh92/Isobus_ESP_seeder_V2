@@ -8,6 +8,9 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include "seeder/i18n.hpp"
+
+using seeder::tr;
 
 namespace app {
 namespace {
@@ -139,20 +142,20 @@ void VtUi::attach(isobus::VirtualTerminalClient &client) {
 }
 
 const char *VtUi::page_name() const {
-    if (alarm_shown_) return "Riasztás";
+    if (alarm_shown_) return tr("Riasztás");
     switch (static_cast<Page>(page_.load())) {
-    case Page::Main: return "Főképernyő";
-    case Page::Func: return "Funkciók";
-    case Page::Info: return "Számlálók";
-    case Page::Menu: return "Menü";
-    case Page::Settings: return "Beállítás";
-    case Page::Calib: return "Leforgatás";
-    case Page::Diagnose: return "Diagnosztika";
-    case Page::Tune: return "Önhangolás";
-    case Page::Jam: return "Visszafordítás próba";
-    case Page::Group: return "Beállítás-csoport";
-    case Page::TuneInfo: return "Önhangolás – tudnivalók";
-    case Page::Tank: return "Tartálytöltet";
+    case Page::Main: return tr("Főképernyő");
+    case Page::Func: return tr("Funkciók");
+    case Page::Info: return tr("Számlálók");
+    case Page::Menu: return tr("Menü");
+    case Page::Settings: return tr("Beállítás");
+    case Page::Calib: return tr("Leforgatás");
+    case Page::Diagnose: return tr("Diagnosztika");
+    case Page::Tune: return tr("Önhangolás");
+    case Page::Jam: return tr("Visszafordítás próba");
+    case Page::Group: return tr("Beállítás-csoport");
+    case Page::TuneInfo: return tr("Önhangolás – tudnivalók");
+    case Page::Tank: return tr("Tartálytöltet");
     default: return "?";
     }
 }
@@ -845,7 +848,7 @@ void VtUi::update_calib(const Snapshot &s) {
                                                    vt::STR_CROP_4,  vt::STR_CROP_5,  vt::STR_CROP_6,  vt::STR_CROP_7,
                                                    vt::STR_CROP_8,  vt::STR_CROP_9,  vt::STR_CROP_10, vt::STR_CROP_11,
                                                    vt::STR_CROP_12, vt::STR_CROP_13, vt::STR_CROP_14, vt::STR_CROP_15};
-        for (int k = 0; k < 16; ++k) text(CROP_STR[k], vt_latin1(seeder::chart::crop_name(k), 14));
+        for (int k = 0; k < 16; ++k) text(CROP_STR[k], vt_latin1(tr(seeder::chart::crop_name(k)), 14));
     }
     num(vt::VT_IN_CAL_CROP_DEF.id, cr.crop);
     num(vt::VT_IN_CAL_TURNS_DEF.id, cr.turn_option);
@@ -865,7 +868,7 @@ void VtUi::update_calib(const Snapshot &s) {
     num(vt::VT_IN_CAL_TSCALE_DEF.id, custom_raw(vt::VT_IN_CAL_TSCALE_DEF, cr.test_scale));
     num(vt::VT_IN_CAL_MEAS_DEF.id, custom_raw(vt::VT_IN_CAL_MEAS_DEF, cr.measured_kg));
     num(vt::OUT_CAL_SCALE, std::lround(r.scale * 10.0));
-    text(vt::STR_SETUP_DYN, vt_latin1(r.setup, 16));
+    text(vt::STR_SETUP_DYN, vt_latin1(tr(r.setup), 16));
     num(vt::OUT_CAL_EXPECT, std::lround(r.expected_kg * 1000.0));
     num(vt::OUT_CAL_NEW, r.corrected_valid ? std::lround(r.corrected_scale * 10.0) : 0);
     num(vt::OUT_CAL_REVS, std::lround(cr.counted_revs * 10.0f));
@@ -926,7 +929,7 @@ void VtUi::update_tune(const Snapshot &s) {
         std::snprintf(nb, sizeof nb, "%.1f", static_cast<double>(kg));
         for (char *q = nb; *q; ++q)
             if (*q == '.') *q = ',';
-        std::snprintf(eb, sizeof eb, "- a kiömlő alá edényt (kb. %s kg jöhet ki)", nb);
+        std::snprintf(eb, sizeof eb, tr("- a kiömlő alá edényt (kb. %s kg jöhet ki)"), nb);
         text(vt::STR_TUNE_EST, vt_latin1(eb, 48));
     }
     const int meter = active || st.tune_phase == seeder::TunePhase::Done ? st.tune_meter : tune_meter_.load();
@@ -935,7 +938,7 @@ void VtUi::update_tune(const Snapshot &s) {
     num(vt::OP_TUNE_STATE, vt::STR_TUNE[static_cast<int>(st.tune_phase) % 6]);
     const char *msg = st.tune_message && *st.tune_message
                           ? st.tune_message
-                          : (elec ? "Álló gép, vetés KI - tégy alá edényt" : "Csak elektromos hajtással");
+                          : (elec ? tr("Álló gép, vetés KI - tégy alá edényt") : tr("Csak elektromos hajtással"));
     text(vt::STR_TUNE_MSG, vt_latin1(msg, 48));
     num(vt::OUT_TUNE_PROG, st.tune_progress);
     num(vt::OUT_TUNE_PWM, std::lround(s.out.motor_pwm_pct[meter == 1 ? 1 : 0] * 10.0f));
@@ -967,8 +970,8 @@ void VtUi::update_jam(const Snapshot &s) {
     text(vt::STR_JAM_STATE, vt_latin1(seeder::jam_phase_label(j.phase), 22));
     const char *msg = j.message && *j.message ? j.message
                       : !seeder::motor_reversible(set)
-                          ? "Irányváltós bekötés kell (PWM+DIR / IBT-2)"
-                          : (set.unjam_enable ? "Álló gép, vetés KI - Start: próba" : "Visszafordítás kikapcsolva");
+                          ? tr("Irányváltós bekötés kell (PWM+DIR / IBT-2)")
+                          : (set.unjam_enable ? tr("Álló gép, vetés KI - Start: próba") : tr("Visszafordítás kikapcsolva"));
     text(vt::STR_JAM_MSG, vt_latin1(msg, 48));
     num(vt::OUT_JAM_SET, std::lround(set.unjam_deg));
     num(vt::OUT_JAM_DEG, j.last.valid ? std::lround(j.last.degrees) : 0);

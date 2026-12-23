@@ -1,5 +1,6 @@
 // Gépprofil: beépített Accord táblázat, cserélhető aktív táblázat, CSV beolvasás / kiírás.
 #include "seeder/rate_chart.hpp"
+#include "seeder/i18n.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -65,29 +66,29 @@ void make_builtin(Table &t) {
         c.nvar = 0;
         for (auto &v : c.var) v.n = 0;
     }
-    copy_str(t.machine, NAME_LEN, "Accord DA/DL/DT/DF (gyári)");
+    copy_str(t.machine, NAME_LEN, TRN("Accord DA/DL/DT/DF (gyári)"));
     t.turns10 = 85.0f;
     t.builtin = true;
     struct N { const char *name; const float *s; const float *r; int n; };
-    const N normal[] = {{"Búza", NS, WHEAT_R, 21},       {"Rozs", NS, RYE_R, 21},        {"Árpa", NS, BARLEY_R, 21},
-                        {"Zab", NS, OATS_R, 21},         {"Lóbab", NS, BEANS_R, 21},     {"Borsó", NS, PEAS_R, 21},
-                        {"Csillagfürt", NS, LUPINS_R, 21}, {"Bükköny", NS, VETCH_R, 21}, {"Kukorica", NS, MAIZE_R, 21},
-                        {"Fű", GRASS_S, GRASS_R, 5}};
+    const N normal[] = {{TRN("Búza"), NS, WHEAT_R, 21},       {TRN("Rozs"), NS, RYE_R, 21},        {TRN("Árpa"), NS, BARLEY_R, 21},
+                        {TRN("Zab"), NS, OATS_R, 21},         {TRN("Lóbab"), NS, BEANS_R, 21},     {TRN("Borsó"), NS, PEAS_R, 21},
+                        {TRN("Csillagfürt"), NS, LUPINS_R, 21}, {TRN("Bükköny"), NS, VETCH_R, 21}, {TRN("Kukorica"), NS, MAIZE_R, 21},
+                        {TRN("Fű"), GRASS_S, GRASS_R, 5}};
     for (const auto &c : normal) {
         CropDef &cd = t.crop[t.ncrop++];
         copy_str(cd.name, NAME_LEN, c.name);
-        add_variant(cd, "", "A (nyitott)", c.s, c.r, c.n);
+        add_variant(cd, "", TRN("A (nyitott)"), c.s, c.r, c.n);
     }
     struct F { const char *name; const float *s; const float *rn; const float *rm; int n; };
-    const F fine[] = {{"Repce", FS, RAPE_N, RAPE_M, 10},
-                      {"Vöröshere", FS, CLOVER_N, CLOVER_M, 10},
-                      {"Fű (aprómag)", GRASSF_S, GRASSF_N, GRASSF_M, 8},
-                      {"Tarlórépa", FS, TURNIP_N, TURNIP_M, 10}};
+    const F fine[] = {{TRN("Repce"), FS, RAPE_N, RAPE_M, 10},
+                      {TRN("Vöröshere"), FS, CLOVER_N, CLOVER_M, 10},
+                      {TRN("Fű (aprómag)"), GRASSF_S, GRASSF_N, GRASSF_M, 8},
+                      {TRN("Tarlórépa"), FS, TURNIP_N, TURNIP_M, 10}};
     for (const auto &c : fine) {
         CropDef &cd = t.crop[t.ncrop++];
         copy_str(cd.name, NAME_LEN, c.name);
-        add_variant(cd, "N", "Z + NORMÁL", c.s, c.rn, c.n);
-        add_variant(cd, "M", "Z + MIKRO", c.s, c.rm, c.n);
+        add_variant(cd, "N", TRN("Z + NORMÁL"), c.s, c.rn, c.n);
+        add_variant(cd, "M", TRN("Z + MIKRO"), c.s, c.rm, c.n);
     }
 }
 
@@ -167,7 +168,7 @@ void reset_table() { make_builtin(active()); }
 bool parse_csv(const std::string &csv, Table &out, std::string &err) {
     std::unique_ptr<Table> tp(new (std::nothrow) Table());
     if (!tp) {
-        err = "Nincs elég memória";
+        err = tr("Nincs elég memória");
         return false;
     }
     Table &t = *tp;
@@ -199,7 +200,7 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
                 else if (k == "fordulat_10" || k == "turns_10") {
                     float v;
                     if (!to_num(f[1], v) || v < 1.0f || v > 1000.0f) {
-                        std::snprintf(buf, sizeof buf, "%d. sor: hibás fordulatszám", line_no);
+                        std::snprintf(buf, sizeof buf, tr("%d. sor: hibás fordulatszám"), line_no);
                         err = buf;
                         return false;
                     }
@@ -212,7 +213,7 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
         while (!f.empty() && f.back().empty()) f.pop_back();   // Excel záró üres oszlopai
         if (f.size() < 5) {
             if (f.size() == 1 && f[0].empty()) continue;
-            std::snprintf(buf, sizeof buf, "%d. sor: 5 oszlop kell (növény;változat;beállítás;skála;kg/ha)", line_no);
+            std::snprintf(buf, sizeof buf, tr("%d. sor: 5 oszlop kell (növény;változat;beállítás;skála;kg/ha)"), line_no);
             err = buf;
             return false;
         }
@@ -220,12 +221,12 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
         const bool ns = to_num(f[3], sc), nr = to_num(f[4], rt);
         if (!ns || !nr) {
             if (t.ncrop == 0) continue;   // fejlécsor
-            std::snprintf(buf, sizeof buf, "%d. sor: hibás szám", line_no);
+            std::snprintf(buf, sizeof buf, tr("%d. sor: hibás szám"), line_no);
             err = buf;
             return false;
         }
         if (f[0].empty()) {
-            std::snprintf(buf, sizeof buf, "%d. sor: hiányzó növénynév", line_no);
+            std::snprintf(buf, sizeof buf, tr("%d. sor: hiányzó növénynév"), line_no);
             err = buf;
             return false;
         }
@@ -235,7 +236,7 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
             if (f[0] == t.crop[i].name) ci = i;
         if (ci < 0) {
             if (t.ncrop >= MAX_CROPS) {
-                std::snprintf(buf, sizeof buf, "Legfeljebb %d növény lehet", MAX_CROPS);
+                std::snprintf(buf, sizeof buf, tr("Legfeljebb %d növény lehet"), MAX_CROPS);
                 err = buf;
                 return false;
             }
@@ -248,7 +249,7 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
             if (f[1] == cd.var[i].label) vi = i;
         if (vi < 0) {
             if (cd.nvar >= MAX_VARIANTS) {
-                std::snprintf(buf, sizeof buf, "%d. sor: egy növénynek legfeljebb %d változata lehet", line_no, MAX_VARIANTS);
+                std::snprintf(buf, sizeof buf, tr("%d. sor: egy növénynek legfeljebb %d változata lehet"), line_no, MAX_VARIANTS);
                 err = buf;
                 return false;
             }
@@ -258,12 +259,12 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
         }
         Variant &v = cd.var[vi];
         if (v.n >= MAX_POINTS) {
-            std::snprintf(buf, sizeof buf, "%d. sor: legfeljebb %d pont / változat", line_no, MAX_POINTS);
+            std::snprintf(buf, sizeof buf, tr("%d. sor: legfeljebb %d pont / változat"), line_no, MAX_POINTS);
             err = buf;
             return false;
         }
         if (sc < 0.0f || rt < 0.0f || (v.n > 0 && (sc <= v.scale[v.n - 1] || rt <= v.rate[v.n - 1]))) {
-            std::snprintf(buf, sizeof buf, "%d. sor: a skála és a kg/ha soronként növekedjen", line_no);
+            std::snprintf(buf, sizeof buf, tr("%d. sor: a skála és a kg/ha soronként növekedjen"), line_no);
             err = buf;
             return false;
         }
@@ -272,17 +273,17 @@ bool parse_csv(const std::string &csv, Table &out, std::string &err) {
         ++v.n;
     }
     if (t.ncrop == 0) {
-        err = "Üres táblázat";
+        err = tr("Üres táblázat");
         return false;
     }
     for (int i = 0; i < t.ncrop; ++i)
         for (int k = 0; k < t.crop[i].nvar; ++k)
             if (t.crop[i].var[k].n < 2) {
-                std::snprintf(buf, sizeof buf, "%.40s: legalább 2 pont kell változatonként", t.crop[i].name);
+                std::snprintf(buf, sizeof buf, tr("%.40s: legalább 2 pont kell változatonként"), t.crop[i].name);
                 err = buf;
                 return false;
             }
-    if (!t.machine[0]) copy_str(t.machine, NAME_LEN, "Saját táblázat");
+    if (!t.machine[0]) copy_str(t.machine, NAME_LEN, TRN("Saját táblázat"));
     out = t;
     return true;
 }
@@ -302,8 +303,9 @@ std::string to_csv(const Table &t) {
 }
 
 std::string to_json(const Table &t, float turns10) {
+    // a beépített nevek (gépprofil, növények, beállítások) a felület nyelvén; a saját profil szövege marad
     std::string o = "{\"machine\":";
-    json_str(o, t.machine);
+    json_str(o, tr(t.machine));
     o += ",\"builtin\":";
     o += t.builtin ? "true" : "false";
     char b[32];
@@ -321,7 +323,7 @@ std::string to_json(const Table &t, float turns10) {
     for (int c = 0; c < t.ncrop; ++c) {
         if (c) o += ',';
         o += "{\"name\":";
-        json_str(o, t.crop[c].name);
+        json_str(o, tr(t.crop[c].name));
         o += ",\"fine\":";
         o += t.crop[c].nvar > 1 ? "true" : "false";
         o += ",\"curves\":[";
@@ -331,7 +333,7 @@ std::string to_json(const Table &t, float turns10) {
             o += "{\"drive\":";
             json_str(o, v.label);
             o += ",\"setup\":";
-            json_str(o, v.setup);
+            json_str(o, tr(v.setup));
             o += ",\"scale\":";
             arr(v.scale, v.n);
             o += ",\"rate\":";

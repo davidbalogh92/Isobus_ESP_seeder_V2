@@ -30,8 +30,11 @@
 #include <memory>
 #include <shared_mutex>
 
+// a VT object pool két nyelven (azonos objektumazonosítókkal): magyar és angol
 extern "C" const std::uint8_t pool_start[] asm("_binary_object_pool_iop_start");
 extern "C" const std::uint8_t pool_end[] asm("_binary_object_pool_iop_end");
+extern "C" const std::uint8_t pool_en_start[] asm("_binary_object_pool_en_iop_start");
+extern "C" const std::uint8_t pool_en_end[] asm("_binary_object_pool_en_iop_end");
 
 namespace {
 class WebLogger final : public isobus::CANStackLogger {
@@ -215,7 +218,9 @@ extern "C" void app_main() {
     hwd.pool_size = static_cast<std::uint32_t>(pool_end - pool_start);
     web::log(hwd.can_started ? "INFO" : "ERROR", "CAN (TX GPIO%d, RX GPIO%d): %s", board::CAN_TX_GPIO,
              board::CAN_RX_GPIO, hwd.can_started ? "fut" : "NEM indult");
-    web::log("INFO", "Object pool: %lu bájt, verzió %s", static_cast<unsigned long>(hwd.pool_size), vt::POOL_VERSION);
+    const auto pool_en_size = static_cast<std::uint32_t>(pool_en_end - pool_en_start);
+    web::log("INFO", "Object pool: magyar %lu bájt (%s), angol %lu bájt (%s)", static_cast<unsigned long>(hwd.pool_size),
+             vt::POOL_VERSION_HU, static_cast<unsigned long>(pool_en_size), vt::POOL_VERSION_EN);
 
     isobus_app = std::make_unique<app::SeederApp>(shared);
     isobus_app->set_board_has_scale(board::HX711_DATA >= 0);   // RCv1.7: nincs mérleg
@@ -237,7 +242,8 @@ extern "C" void app_main() {
                                     return ok;
                                 });
     if (hwd.can_started) {
-        if (!isobus_app->start(0, pool_start, hwd.pool_size)) web::log("ERROR", "ISOBUS alkalmazás indítás hiba");
+        if (!isobus_app->start(0, {pool_start, hwd.pool_size}, {pool_en_start, pool_en_size}))
+            web::log("ERROR", "ISOBUS alkalmazás indítás hiba");
     }
     web::attach_isobus(isobus_app.get());
     if (wifi_ok) web::confirm_running_firmware();

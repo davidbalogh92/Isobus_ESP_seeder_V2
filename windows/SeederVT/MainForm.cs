@@ -14,7 +14,7 @@ public sealed class MainForm : Form
     private readonly Link _link = new();
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
     private readonly TerminalPage _terminal;
-    private readonly Label _conn = Pill("Nincs kapcsolat");
+    private readonly Label _conn = Pill(L.T("Nincs kapcsolat"));
     private readonly Label _vt = Pill("VT");
     private readonly Label _tc = Pill("TC");
     private readonly Label _aog = Pill("AOG");
@@ -34,7 +34,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Vetőgép-vezérlő – " + Application.ProductVersion.Split('+')[0];
+        Text = L.T("Vetőgép-vezérlő – {0}", Application.ProductVersion.Split('+')[0]);
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = new Font("Segoe UI", _baseFont);
@@ -48,11 +48,11 @@ public sealed class MainForm : Form
         _terminal = new TerminalPage(_link, _settings);
         var system = new SystemPage(_link, _settings);
         system.ConnectRequested += Connect;
-        AddTab("Terminál", _terminal);
-        AddTab("Diagnosztika", new DiagPage(_link));
-        AddTab("Napló", new LogPage(_link, _settings));
-        AddTab("Felvétel", new RecordPage(_link, _settings));
-        AddTab("Rendszer", system);
+        AddTab(L.N("Terminál"), _terminal);
+        AddTab(L.N("Diagnosztika"), new DiagPage(_link));
+        AddTab(L.N("Napló"), new LogPage(_link, _settings));
+        AddTab(L.N("Felvétel"), new RecordPage(_link, _settings));
+        AddTab(L.N("Rendszer"), system);
         _tabs.Appearance = TabAppearance.Normal;
         _tabs.SizeMode = TabSizeMode.Fixed;
         _tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
@@ -67,18 +67,24 @@ public sealed class MainForm : Form
             Padding = new Padding(6, 2, 6, 2),
             WrapContents = false,
         };
-        var title = new Label { Text = "Vetőgép", AutoSize = true, Font = new Font("Segoe UI Semibold", 13f), Margin = new Padding(4, 6, 16, 4) };
+        var title = new Label { Text = L.N("Vetőgép"), AutoSize = true, Font = new Font("Segoe UI Semibold", 13f), Margin = new Padding(4, 6, 16, 4) };
         top.Controls.AddRange(new Control[] { title, _conn, _vt, _tc, _aog, _lat, _alarm });
 
         Controls.Add(_tabs);
         Controls.Add(top);
 
         _link.StateReceived += OnState;
-        _link.ConnectionChanged += ok =>
+        _link.ConnectionChanged += ShowConnection;
+        // nyelv: automatikusan a vezérlőé (/api/state "lang"), vagy a Rendszer fülön választott
+        L.Changed += () =>
         {
-            _conn.Text = ok ? "Kapcsolódva: " + (_link.Client?.BaseUrl ?? "") : "Nincs kapcsolat";
-            _conn.ForeColor = ok ? Theme.Ok : Theme.Bad;
+            L.Apply(this);
+            Text = L.T("Vetőgép-vezérlő – {0}", Application.ProductVersion.Split('+')[0]);
+            ShowConnection(_link.Connected);
+            _tabs.Invalidate();
         };
+        if (_settings.Language is "hu" or "en") L.Set(_settings.Language);
+        L.Apply(this);
         Resize += (_, _) => Rescale();
         Shown += (_, _) =>
         {
@@ -134,14 +140,22 @@ public sealed class MainForm : Form
             if (tp.Controls.Count > 0 && tp.Controls[0] is SystemPage sp) sp.RememberHost(host);
     }
 
+    private void ShowConnection(bool ok)
+    {
+        _conn.Text = ok ? L.T("Kapcsolódva: {0}", _link.Client?.BaseUrl ?? "") : L.T("Nincs kapcsolat");
+        _conn.ForeColor = ok ? Theme.Ok : Theme.Bad;
+    }
+
     private void OnState(System.Text.Json.Nodes.JsonNode st)
     {
+        var lang = st.S("lang");
+        if (_settings.Language is not ("hu" or "en") && lang is "hu" or "en") L.Set(lang);
         var s = st["status"];
         var iso = st["isobus"];
         Set(_vt, iso.B("vt_connected") ? "VT ✓" : "VT –", iso.B("vt_connected") ? Theme.Ok : Theme.Muted);
         Set(_tc, s.B("tc") ? "TC ✓" : "TC –", s.B("tc") ? Theme.Ok : Theme.Muted);
         var aogOn = st.At("hw.aog")?.B("enabled") == true;
-        Set(_aog, !aogOn ? "AOG ki" : s.B("aog") ? "AOG ✓" : "AOG –", !aogOn ? Theme.Muted : s.B("aog") ? Theme.Ok : Theme.Warn);
+        Set(_aog, !aogOn ? L.T("AOG ki") : s.B("aog") ? "AOG ✓" : "AOG –", !aogOn ? Theme.Muted : s.B("aog") ? Theme.Ok : Theme.Warn);
         Set(_lat, $"{_link.LatencyMs:F0} ms", _link.LatencyMs < 150 ? Theme.Muted : Theme.Warn);
         var top = s.Arr("alarm_list").FirstOrDefault(a => a.I("sev") == 2);
         var warn = s.Arr("alarm_list").FirstOrDefault(a => a.I("sev") == 1);

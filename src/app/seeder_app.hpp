@@ -2,6 +2,7 @@
 // ISOBUS alkalmazásréteg: összeköti a vezérlőmagot (seeder::Seeder) a VT-vel (kezelőfelület),
 // a Task Controllerrel (TC-BAS/SEC/GEO) és az ISOBUS sebességüzenetekkel.
 // Hordozható: ESP32-n (TWAI) és PC-n (virtuális CAN, szimuláció) is ugyanez a kód fut.
+#include "seeder/i18n.hpp"
 #include "seeder/seeder.hpp"
 #include "ext_display.hpp"
 #include "wifi_service.hpp"
@@ -45,6 +46,12 @@ struct Snapshot {
     bool ext_connected = false;           ///< a külső kijelző szívverése él
 };
 
+/// egy beágyazott VT object pool (nyelvenként egy: magyar és angol, azonos objektumazonosítókkal)
+struct PoolImage {
+    const std::uint8_t *data = nullptr;
+    std::uint32_t size = 0;
+};
+
 struct IsobusDiag {
     bool address_claimed = false;
     int address = -1;
@@ -63,6 +70,9 @@ struct IsobusDiag {
     float start_in_s = 0.0f;       ///< késleltetett indulásig hátralévő idő
     unsigned announces = 0;        ///< ismételt címbejelentések (terminál keresése)
     unsigned reconnects = 0;       ///< VT/TC újracsatlakozások
+    std::string vt_language;       ///< a terminál nyelvkódja (Language Command), "" = nem küldött
+    bool vt_pool_ready = false;    ///< a VT kliens elindult (a nyelv eldőlt, a pool regisztrálva)
+    std::string vt_pool_lang;      ///< a terminálra töltött pool nyelve ("hu" / "en")
 };
 
 /// Egy ciklus hardveres bemenetei (az ESP réteg vagy a szimulátor tölti ki).
@@ -123,8 +133,12 @@ public:
     bool aux_input(std::uint16_t function, std::uint16_t value1);
 
     /// Indítás a CAN hardver elindítása után.
-    /// @param pool  a beágyazott object pool (élettartama végig érvényes kell legyen)
-    bool start(std::uint8_t can_channel, const std::uint8_t *pool, std::uint32_t pool_size);
+    /// @param hu, en  a beágyazott object poolok (élettartamuk végig érvényes kell legyen). A terminálra a
+    ///                felület nyelvének megfelelő kerül (lásd vt_language_step).
+    bool start(std::uint8_t can_channel, PoolImage hu, PoolImage en);
+    /// a felület nyelvének megfelelő pool (a web / Windows-program virtuális terminálja is ezt rajzolja)
+    PoolImage active_pool() const { return pools_[seeder::lang() == seeder::Lang::En ? 1 : 0]; }
+    static const char *pool_version(seeder::Lang l);
 
     /// Vezérlési ciklus (pl. 20–50 ms). Zárolja a magot.
     void update(float dt_s, const HwInputs &hw);
@@ -142,6 +156,13 @@ public:
 private:
     seeder::IsobusSpeeds read_speeds();
     bool do_start();
+    /// A felület nyelve és a terminálra töltött pool: a „Nyelv” beállítás (ui_lang: 0 automatikus, 1 magyar,
+    /// 2 angol) és a terminál Language Command üzenete szerint. Automatikusnál a VT kliens csak akkor indul,
+    /// ha a terminál nyelve ismert (magyar → magyar pool, más → angol), vagy LANG_WAIT_S alatt nem küldött
+    /// nyelvet (→ angol). Később érkező / változó nyelvnél a VT kapcsolat az új poollal újraindul.
+    void vt_language_step(float dt_s, int ui_lang);
+    void vt_begin(seeder::Lang l);
+    void vt_switch(seeder::Lang l);
     void announce();
     void watchdog(float dt_s, int retry_s);
 
@@ -181,8 +202,11 @@ private:
     bool start_pending_ = false;
     float start_delay_ = 0.0f;
     std::uint8_t can_channel_ = 0;
-    const std::uint8_t *pool_ = nullptr;
-    std::uint32_t pool_size_ = 0;
+    PoolImage pools_[2];
+    bool vt_initialized_ = false;          ///< a VT kliens elindult (pool regisztrálva)
+    seeder::Lang vt_pool_lang_ = seeder::Lang::Hu;
+    float lang_wait_s_ = 0.0f;             ///< mióta várunk a terminál nyelvére
+    float lang_req_s_ = 1.0f;              ///< nyelvlekérés (PGN kérés) időzítője
     // újracsatlakozás
     std::atomic<bool> reconnect_req_{false};
     float vt_down_s_ = 0.0f;

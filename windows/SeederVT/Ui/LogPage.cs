@@ -21,26 +21,29 @@ public sealed class LogPage : UserControl
         ForeColor = Theme.Text;
         Theme.Style(_device);
         Theme.Style(_local);
-        _device.Columns.Add("Idő (ms)", 110);
-        _device.Columns.Add("Szint", 70);
-        _device.Columns.Add("Üzenet", 700);
-        _local.Columns.Add("Idő", 150);
-        _local.Columns.Add("Szint", 70);
-        _local.Columns.Add("Esemény", 700);
+        _device.Columns.Add(L.N("Idő (ms)"), 110);
+        _device.Columns.Add(L.N("Szint"), 70);
+        _device.Columns.Add(L.N("Üzenet"), 700);
+        _local.Columns.Add(L.N("Idő"), 150);
+        _local.Columns.Add(L.N("Szint"), 70);
+        _local.Columns.Add(L.N("Esemény"), 700);
         _file = Path.Combine(settings.RecordDir, $"esemenyek_{DateTime.Now:yyyyMMdd}.log");
 
         var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, BackColor = Theme.Line };
         var top = new Panel { Dock = DockStyle.Fill };
         var bot = new Panel { Dock = DockStyle.Fill };
         var bar1 = Theme.Bar();
-        bar1.Controls.Add(Theme.Lbl("A vezérlő eseménynaplója"));
-        bar1.Controls.Add(Theme.Btn("Frissítés", async (_, _) => await Refresh()));
-        bar1.Controls.Add(Theme.Btn("Mentés fájlba…", async (_, _) => await SaveDevice()));
+        bar1.Controls.Add(Theme.Lbl(L.N("A vezérlő eseménynaplója")));
+        bar1.Controls.Add(Theme.Btn(L.N("Frissítés"), async (_, _) => await Refresh()));
+        bar1.Controls.Add(Theme.Btn(L.N("Mentés fájlba…"), async (_, _) => await SaveDevice()));
         top.Controls.Add(_device);
         top.Controls.Add(bar1);
         var bar2 = Theme.Bar();
-        bar2.Controls.Add(Theme.Lbl("A program eseményei (riasztások, visszajelzések, kapcsolat) – automatikusan fájlba is: " + _file, true));
-        bar2.Controls.Add(Theme.Btn("Törlés", (_, _) => { _events.Clear(); _local.Items.Clear(); }));
+        var localHint = L.N("A program eseményei (riasztások, visszajelzések, kapcsolat) – automatikusan fájlba is: {0}");
+        var hint = Theme.Lbl(L.T(localHint, _file), true);
+        L.Changed += () => hint.Text = L.T(localHint, _file);
+        bar2.Controls.Add(hint);
+        bar2.Controls.Add(Theme.Btn(L.N("Törlés"), (_, _) => { _events.Clear(); _local.Items.Clear(); }));
         bot.Controls.Add(_local);
         bot.Controls.Add(bar2);
         split.Panel1.Controls.Add(top);
@@ -97,7 +100,7 @@ public sealed class LogPage : UserControl
     {
         var c = _link.Client;
         if (c == null) return;
-        using var d = new SaveFileDialog { FileName = $"vetogep_naplo_{DateTime.Now:yyyyMMdd_HHmm}.txt", Filter = "Szöveg|*.txt" };
+        using var d = new SaveFileDialog { FileName = $"vetogep_naplo_{DateTime.Now:yyyyMMdd_HHmm}.txt", Filter = L.T("Szöveg|*.txt") };
         if (d.ShowDialog(this) != DialogResult.OK) return;
         try
         {
@@ -105,7 +108,7 @@ public sealed class LogPage : UserControl
             var lines = logs.Arr("").Select(l => $"{l.S("ms"),10}  {l.S("level"),-5}  {l.S("message")}");
             await File.WriteAllLinesAsync(d.FileName, lines);
         }
-        catch (Exception e) { MessageBox.Show(this, e.Message, "Hiba"); }
+        catch (Exception e) { MessageBox.Show(this, e.Message, L.T("Hiba")); }
     }
 
     protected override void Dispose(bool disposing)

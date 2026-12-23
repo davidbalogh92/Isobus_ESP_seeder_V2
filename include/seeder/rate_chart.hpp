@@ -10,6 +10,8 @@
 // Egy növénynek 1–3 változata lehet (hajtás, cserebetét, adagolókerék …); a segéd a legfinomabbat
 // választja, amelyikbe a kívánt mennyiség belefér (a legkisebb maximumú, ami még elég).
 // A táblázat kiindulási érték; a leforgatás és mérlegelés korrigál az adott vetőmagtételre.
+#include "seeder/i18n.hpp"
+
 #include <cstdint>
 #include <string>
 
@@ -188,12 +190,12 @@ inline Note note(const Result &r, bool weighed) {
 }
 inline const char *note_text(Note n) {
     switch (n) {
-    case Note::AboveChart: return "A kívánt mennyiség a táblázat felett van";
-    case Note::BelowChart: return "A kívánt mennyiség a táblázat alatt van";
-    case Note::TestOutside: return "A leforgatási skála a táblázaton kívül esik";
-    case Note::NewScaleMax: return "Az új skála a maximumon – nagyobb adagolókerék / betét kell";
-    case Note::NewScaleMin: return "Az új skála a minimumon – finomabb beállítás kell";
-    case Note::CrankAndWeigh: return "Állítsd be a skálát, forgasd le és mérd le";
+    case Note::AboveChart: return tr("A kívánt mennyiség a táblázat felett van");
+    case Note::BelowChart: return tr("A kívánt mennyiség a táblázat alatt van");
+    case Note::TestOutside: return tr("A leforgatási skála a táblázaton kívül esik");
+    case Note::NewScaleMax: return tr("Az új skála a maximumon – nagyobb adagolókerék / betét kell");
+    case Note::NewScaleMin: return tr("Az új skála a minimumon – finomabb beállítás kell");
+    case Note::CrankAndWeigh: return tr("Állítsd be a skálát, forgasd le és mérd le");
     default: return "";
     }
 }

@@ -1,19 +1,20 @@
 #include "seeder/jam.hpp"
+#include "seeder/i18n.hpp"
 
 namespace seeder {
 
 const char *jam_phase_label(JamPhase p) {
     switch (p) {
     case JamPhase::Normal: return "Rendben";
-    case JamPhase::Stop: return "Beszorulás – megáll";
-    case JamPhase::Reverse: return "Visszafordítás";
-    case JamPhase::Pause: return "Szünet";
-    case JamPhase::Latched: return "Beszorult – áll";
-    case JamPhase::TestFwd: return "Próba: előre";
-    case JamPhase::TestStop: return "Próba: megáll";
-    case JamPhase::TestRev: return "Próba: visszafordítás";
-    case JamPhase::TestPause: return "Próba: szünet";
-    case JamPhase::TestFwd2: return "Próba: újra előre";
+    case JamPhase::Stop: return tr("Beszorulás – megáll");
+    case JamPhase::Reverse: return tr("Visszafordítás");
+    case JamPhase::Pause: return tr("Szünet");
+    case JamPhase::Latched: return tr("Beszorult – áll");
+    case JamPhase::TestFwd: return tr("Próba: előre");
+    case JamPhase::TestStop: return tr("Próba: megáll");
+    case JamPhase::TestRev: return tr("Próba: visszafordítás");
+    case JamPhase::TestPause: return tr("Próba: szünet");
+    case JamPhase::TestFwd2: return tr("Próba: újra előre");
     }
     return "";
 }
@@ -55,14 +56,14 @@ bool JamGuard::start_test(const JamConfig &c) {
     phase_ = JamPhase::TestFwd;
     t_ = 0.0f;
     last_ = JamResult{};
-    msg_ = "Próba fut";
+    msg_ = tr("Próba fut");
     return true;
 }
 
 void JamGuard::stop_test() {
     if (testing()) {
         phase_ = JamPhase::Normal;
-        msg_ = "Próba megszakítva";
+        msg_ = tr("Próba megszakítva");
     }
 }
 
@@ -95,7 +96,7 @@ JamCommand JamGuard::step(const JamConfig &c, float dt, bool driving, float runn
             if (ok_t_ >= OK_RESET_S && since_pulse_s < 0.5f) {
                 ++recoveries_;
                 tries_ = 0;
-                msg_ = "Visszafordítás után rendben forog";
+                msg_ = tr("Visszafordítás után rendben forog");
             }
         }
         const float strong = (c.deadband > c.pwm_min ? c.deadband : c.pwm_min) + 5.0f;
@@ -111,10 +112,10 @@ JamCommand JamGuard::step(const JamConfig &c, float dt, bool driving, float runn
                 ok_t_ = 0.0f;
                 phase_ = JamPhase::Stop;
                 t_ = 0.0f;
-                msg_ = "Beszorulás – visszafordítás";
+                msg_ = tr("Beszorulás – visszafordítás");
             } else {
                 phase_ = JamPhase::Latched;
-                msg_ = c.reverse_enabled ? "Beszorult – a visszafordítás nem segített" : "Beszorult – a motor áll";
+                msg_ = c.reverse_enabled ? tr("Beszorult – a visszafordítás nem segített") : tr("Beszorult – a motor áll");
             }
         }
         break;
@@ -185,7 +186,7 @@ JamCommand JamGuard::step(const JamConfig &c, float dt, bool driving, float runn
             phase_ = JamPhase::Normal;
             t_ = 0.0f;
             o.pwm = 0.0f;
-            msg_ = last_.pulses > 0 ? "Próba kész" : "Próba kész – visszafelé nem jött impulzus";
+            msg_ = last_.pulses > 0 ? tr("Próba kész") : tr("Próba kész – visszafelé nem jött impulzus");
         }
         break;
     }

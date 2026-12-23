@@ -2098,3 +2098,46 @@ TEST(persistent_v2_blob_loads_into_v3) {
     CHECK(s.persistent().version == Persistent::VERSION);
     CHECK(std::fabs(s.persistent().crop_load[3] - 1.1f) < 1e-6f);
 }
+
+// ------------------------------------------------------------------ angol nyelv (seeder/i18n.hpp)
+TEST(i18n_table_sorted_and_lookup) {
+    CHECK(I18N_EN_COUNT > 300);
+    bool sorted = true;
+    for (std::size_t i = 1; i < I18N_EN_COUNT; ++i) sorted = sorted && std::strcmp(I18N_EN[i - 1].hu, I18N_EN[i].hu) < 0;
+    CHECK(sorted);   // a bináris keresés feltétele (a generátor strcmp szerint rendez)
+    // minden bejegyzés megtalálható
+    std::size_t found = 0;
+    for (std::size_t i = 0; i < I18N_EN_COUNT; ++i) found += tr_in(Lang::En, I18N_EN[i].hu) == I18N_EN[i].en;
+    CHECK(found == I18N_EN_COUNT);
+    CHECK(std::strcmp(tr_in(Lang::En, "Nincs mérlegadat"), "No scale data") == 0);
+    const char *unknown = "Saját növény";
+    CHECK(tr_in(Lang::En, unknown) == unknown);       // ismeretlen szöveg (pl. saját profil) változatlan
+    CHECK(tr_in(Lang::Hu, "Nincs mérlegadat") != nullptr && std::strcmp(tr_in(Lang::Hu, "Nincs mérlegadat"), "Nincs mérlegadat") == 0);
+    CHECK(tr_in(Lang::En, "") != nullptr && tr_in(Lang::En, nullptr) == nullptr);
+}
+
+TEST(i18n_language_switch_affects_messages_and_schema) {
+    set_lang(Lang::En);
+    Seeder s;
+    s.load(default_settings(), Persistent{});
+    s.scale_tare();   // nincs mérlegadat → üzenet az aktuális nyelven
+    CHECK(std::string(s.status().message) == "No scale data");
+    CHECK(std::string(alarm_info(AlarmId::Meter1Stopped).text) == "1. adagoló nem forog");   // a tábla magyar,
+    CHECK(std::string(tr(alarm_info(AlarmId::Meter1Stopped).text)) == "Meter 1 not turning");  // kiíráskor fordul
+    std::string sch = schema_json();
+    CHECK(sch.find("\"lang\":\"en\"") != std::string::npos);
+    CHECK(sch.find("\"Working width\"") != std::string::npos);
+    CHECK(sch.find("\"Munkaszélesség\"") == std::string::npos);
+    std::string err;
+    CHECK(!apply_command(s, "nincs_ilyen", 0, err));
+    CHECK(err == "Unknown command: nincs_ilyen");
+    // a beépített gépprofil nevei angolul jelennek meg, a CSV (adat) magyar marad
+    const std::string js = chart::to_json(chart::table(), 85.0f);
+    CHECK(js.find("\"Wheat\"") != std::string::npos && js.find("Búza") == std::string::npos);
+    CHECK(chart::to_csv(chart::table()).find("Búza") != std::string::npos);
+    set_lang(Lang::Hu);
+    s.scale_tare();
+    CHECK(std::string(s.status().message) == "Nincs mérlegadat");
+    sch = schema_json();
+    CHECK(sch.find("\"lang\":\"hu\"") != std::string::npos && sch.find("\"Munkaszélesség\"") != std::string::npos);
+}

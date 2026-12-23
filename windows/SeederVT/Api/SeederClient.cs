@@ -1,3 +1,4 @@
+using SeederVT.Core;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -127,7 +128,7 @@ public sealed class SeederClient : IDisposable
         try
         {
             var bytes = await File.ReadAllBytesAsync(file).ConfigureAwait(false);
-            progress?.Report($"Feltöltés: {bytes.Length / 1024} kB…");
+            progress?.Report(L.T("Feltöltés: {0} kB…", bytes.Length / 1024));
             using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(4) };
             using var content = new ByteArrayContent(bytes);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
@@ -136,7 +137,7 @@ public sealed class SeederClient : IDisposable
             JsonNode? node = null;
             try { node = JsonNode.Parse(text); } catch { }
             if (!resp.IsSuccessStatusCode) return new Result(false, node?["error"]?.GetValue<string>() ?? text, node);
-            return new Result(true, node?["message"]?.GetValue<string>() ?? "Kész", node);
+            return new Result(true, node?["message"]?.GetValue<string>() ?? L.T("Kész"), node);
         }
         catch (Exception e) { return new Result(false, e.Message, null); }
     }

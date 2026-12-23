@@ -1,5 +1,9 @@
 #include "tc_link.hpp"
 
+#include "seeder/i18n.hpp"
+
+using seeder::tr;
+
 #include "isobus/isobus/can_NAME.hpp"
 #include "isobus/isobus/can_internal_control_function.hpp"
 #include "isobus/isobus/can_partnered_control_function.hpp"
@@ -99,88 +103,96 @@ std::uint32_t condensed_state(const bool *on, int count) {
     return v;
 }
 
+/// a DDOP-ot meghatározó beállítások és a felület nyelve (nyelvváltáskor a feliratok miatt újratöltés kell)
+std::uint32_t ddop_hash(const seeder::Settings &s) {
+    return seeder::ddop_relevant_hash(s) ^ (seeder::lang() == seeder::Lang::En ? 0x9E3779B9u : 0u);
+}
+
 bool build_ddop(isobus::DeviceDescriptorObjectPool &p, const seeder::Settings &s, std::uint64_t client_name) {
     p.clear();
     const TcGeometry g = make_tc_geometry(s);
     const int meters = seeder::meter_count(s);
-    const std::uint32_t hash = seeder::ddop_relevant_hash(s);
+    const std::uint32_t hash = ddop_hash(s);
     char label[8];
     std::snprintf(label, sizeof(label), "SD%05X", static_cast<unsigned>(hash & 0xFFFFFu));
-    // magyar, tizedesvessző, 24 órás idő, metrikus mértékegységek
-    const std::array<std::uint8_t, 7> loc = {'h', 'u', 0x00, 0x00, 0x00, 0x00, 0xFF};
-    bool ok = p.add_device("Vetogep ESP32", "2.0.0", "ESP32S3", label, loc, {}, client_name);
+    // a felület nyelve (magyar / angol), tizedesvessző, 24 órás idő, metrikus mértékegységek; a feliratok
+    // (designator) is ezen a nyelven – nyelvváltáskor új DDOP (más címke) megy fel
+    const bool en = seeder::lang() == seeder::Lang::En;
+    const std::array<std::uint8_t, 7> loc = {static_cast<std::uint8_t>(en ? 'e' : 'h'),
+                                             static_cast<std::uint8_t>(en ? 'n' : 'u'), 0x00, 0x00, 0x00, 0x00, 0xFF};
+    bool ok = p.add_device(tr("Vetogep ESP32"), "2.0.0", "ESP32S3", label, loc, {}, client_name);
 
     // --- eszköz
-    ok &= p.add_device_element("Vetogep", EN_DEVICE, 0, DEO::Type::Device, ID_DEVICE_EL);
-    ok &= p.add_device_process_data("Munkaallapot", d(DDI::ActualWorkState), NUL, P_DEFAULT, T_CHANGE, ID_ACT_WORK);
-    ok &= p.add_device_process_data("Alap PD keres", d(DDI::RequestDefaultProcessData), NUL, 0, T_TOTAL, ID_REQ_DEFAULT);
-    ok &= p.add_device_process_data("Munkaido", d(DDI::EffectiveTotalTime), ID_VP_MIN, P_DEFAULT | P_SETTABLE, T_TOTAL,
+    ok &= p.add_device_element(tr("Vetogep"), EN_DEVICE, 0, DEO::Type::Device, ID_DEVICE_EL);
+    ok &= p.add_device_process_data(tr("Munkaallapot"), d(DDI::ActualWorkState), NUL, P_DEFAULT, T_CHANGE, ID_ACT_WORK);
+    ok &= p.add_device_process_data(tr("Alap PD keres"), d(DDI::RequestDefaultProcessData), NUL, 0, T_TOTAL, ID_REQ_DEFAULT);
+    ok &= p.add_device_process_data(tr("Munkaido"), d(DDI::EffectiveTotalTime), ID_VP_MIN, P_DEFAULT | P_SETTABLE, T_TOTAL,
                                     ID_TOTAL_TIME);
-    ok &= p.add_device_process_data("Megtett ut", d(DDI::EffectiveTotalDistance), ID_VP_KM, P_DEFAULT | P_SETTABLE,
+    ok &= p.add_device_process_data(tr("Megtett ut"), d(DDI::EffectiveTotalDistance), ID_VP_KM, P_DEFAULT | P_SETTABLE,
                                     T_TOTAL, ID_TOTAL_DIST);
     if (s.tc_geo) {
-        ok &= p.add_device_process_data("Terkep allapot", d(DDI::PrescriptionControlState), NUL,
+        ok &= p.add_device_process_data(tr("Terkep allapot"), d(DDI::PrescriptionControlState), NUL,
                                         P_DEFAULT | P_SETTABLE, T_CHANGE | T_TIME, ID_RX_STATE);
     }
 
     // --- csatlakozó
-    ok &= p.add_device_element("Csatlakozo", EN_CONNECTOR, ID_DEVICE_EL, DEO::Type::Connector, ID_CONNECTOR);
-    ok &= p.add_device_property("Csatl. X", g.connector_x_mm, d(DDI::DeviceElementOffsetX), ID_VP_MM, ID_CONN_X);
-    ok &= p.add_device_property("Csatl. Y", 0, d(DDI::DeviceElementOffsetY), ID_VP_MM, ID_CONN_Y);
-    ok &= p.add_device_property("Csatl. tipus", g.connector_type, d(DDI::ConnectorType), NUL, ID_CONN_TYPE);
+    ok &= p.add_device_element(tr("Csatlakozo"), EN_CONNECTOR, ID_DEVICE_EL, DEO::Type::Connector, ID_CONNECTOR);
+    ok &= p.add_device_property(tr("Csatl. X"), g.connector_x_mm, d(DDI::DeviceElementOffsetX), ID_VP_MM, ID_CONN_X);
+    ok &= p.add_device_property(tr("Csatl. Y"), 0, d(DDI::DeviceElementOffsetY), ID_VP_MM, ID_CONN_Y);
+    ok &= p.add_device_property(tr("Csatl. tipus"), g.connector_type, d(DDI::ConnectorType), NUL, ID_CONN_TYPE);
     if (g.has_pivot)
-        ok &= p.add_device_property("Csuklopont X", g.pivot_x_mm, d(DDI::ConnectorPivotXOffset), ID_VP_MM, ID_CONN_PIVOT);
+        ok &= p.add_device_property(tr("Csuklopont X"), g.pivot_x_mm, d(DDI::ConnectorPivotXOffset), ID_VP_MM, ID_CONN_PIVOT);
 
     // --- vetősor (munkapont = csoroszlyák)
-    ok &= p.add_device_element("Vetosor", EN_BOOM, ID_DEVICE_EL, DEO::Type::Function, ID_BOOM);
-    ok &= p.add_device_property("Sor X", g.boom_x_mm, d(DDI::DeviceElementOffsetX), ID_VP_MM, ID_BOOM_X);
-    ok &= p.add_device_property("Sor Y", g.boom_y_mm, d(DDI::DeviceElementOffsetY), ID_VP_MM, ID_BOOM_Y);
-    ok &= p.add_device_property("Sor Z", 0, d(DDI::DeviceElementOffsetZ), ID_VP_MM, ID_BOOM_Z);
-    ok &= p.add_device_process_data("Munkaszelesseg", d(DDI::ActualWorkingWidth), ID_VP_M, P_DEFAULT, T_CHANGE, ID_WIDTH);
-    ok &= p.add_device_process_data("Munkaallapot kert", d(DDI::SetpointWorkState), NUL, P_DEFAULT | P_SETTABLE,
+    ok &= p.add_device_element(tr("Vetosor"), EN_BOOM, ID_DEVICE_EL, DEO::Type::Function, ID_BOOM);
+    ok &= p.add_device_property(tr("Sor X"), g.boom_x_mm, d(DDI::DeviceElementOffsetX), ID_VP_MM, ID_BOOM_X);
+    ok &= p.add_device_property(tr("Sor Y"), g.boom_y_mm, d(DDI::DeviceElementOffsetY), ID_VP_MM, ID_BOOM_Y);
+    ok &= p.add_device_property(tr("Sor Z"), 0, d(DDI::DeviceElementOffsetZ), ID_VP_MM, ID_BOOM_Z);
+    ok &= p.add_device_process_data(tr("Munkaszelesseg"), d(DDI::ActualWorkingWidth), ID_VP_M, P_DEFAULT, T_CHANGE, ID_WIDTH);
+    ok &= p.add_device_process_data(tr("Munkaallapot kert"), d(DDI::SetpointWorkState), NUL, P_DEFAULT | P_SETTABLE,
                                     T_CHANGE, ID_SET_WORK);
-    ok &= p.add_device_process_data("Terulet", d(DDI::TotalArea), ID_VP_HA, P_DEFAULT | P_SETTABLE, T_TOTAL, ID_AREA);
-    ok &= p.add_device_property("Muvelet", 2, d(DDI::ActualCulturalPractice), NUL, ID_OPTYPE); // 2 = vetés
+    ok &= p.add_device_process_data(tr("Terulet"), d(DDI::TotalArea), ID_VP_HA, P_DEFAULT | P_SETTABLE, T_TOTAL, ID_AREA);
+    ok &= p.add_device_property(tr("Muvelet"), 2, d(DDI::ActualCulturalPractice), NUL, ID_OPTYPE); // 2 = vetés
     if (s.tc_sec) {
-        ok &= p.add_device_process_data("Szakaszvez. allapot", d(DDI::SectionControlState), NUL,
+        ok &= p.add_device_process_data(tr("Szakaszvez. allapot"), d(DDI::SectionControlState), NUL,
                                         P_DEFAULT | P_SETTABLE, T_CHANGE | T_TIME, ID_SC_STATE);
-        ok &= p.add_device_property("Tehetetlenseg BE", s.delay_on_ms, d(DDI::SCSetpointTurnOnTime), ID_VP_MS, ID_TURN_ON);
-        ok &= p.add_device_property("Tehetetlenseg KI", s.delay_off_ms, d(DDI::SCSetpointTurnOffTime), ID_VP_MS,
+        ok &= p.add_device_property(tr("Tehetetlenseg BE"), s.delay_on_ms, d(DDI::SCSetpointTurnOnTime), ID_VP_MS, ID_TURN_ON);
+        ok &= p.add_device_property(tr("Tehetetlenseg KI"), s.delay_off_ms, d(DDI::SCSetpointTurnOffTime), ID_VP_MS,
                                     ID_TURN_OFF);
     }
-    ok &= p.add_device_process_data("Szakaszok 1-16", d(DDI::ActualCondensedWorkState1_16), NUL, P_DEFAULT, T_CHANGE,
+    ok &= p.add_device_process_data(tr("Szakaszok 1-16"), d(DDI::ActualCondensedWorkState1_16), NUL, P_DEFAULT, T_CHANGE,
                                     ID_ACT_COND);
     if (s.tc_sec) {
-        ok &= p.add_device_process_data("Szakaszok kert 1-16", d(DDI::SetpointCondensedWorkState1_16), NUL,
+        ok &= p.add_device_process_data(tr("Szakaszok kert 1-16"), d(DDI::SetpointCondensedWorkState1_16), NUL,
                                         P_DEFAULT | P_SETTABLE, T_CHANGE, ID_SET_COND);
     }
 
     // --- adagolók (termék / bin): dokumentáció + TC-GEO előírt érték kg/ha-ban
     for (int m = 0; m < meters; ++m) {
         char name[20];
-        std::snprintf(name, sizeof(name), "Adagolo %d", m + 1);
+        std::snprintf(name, sizeof(name), tr("Adagolo %d"), m + 1);
         ok &= p.add_device_element(name, static_cast<std::uint16_t>(EN_BIN0 + m), ID_BOOM, DEO::Type::Bin,
                                    bin_id(m, BIN_EL));
-        ok &= p.add_device_process_data("Eloirt ertek", d(DDI::SetpointMassPerAreaApplicationRate), ID_VP_KGHA,
+        ok &= p.add_device_process_data(tr("Eloirt ertek"), d(DDI::SetpointMassPerAreaApplicationRate), ID_VP_KGHA,
                                         P_DEFAULT | (s.tc_geo ? P_SETTABLE : 0), T_CHANGE, bin_id(m, BIN_SET));
-        ok &= p.add_device_process_data("Tenyleges ertek", d(DDI::ActualMassPerAreaApplicationRate), ID_VP_KGHA,
+        ok &= p.add_device_process_data(tr("Tenyleges ertek"), d(DDI::ActualMassPerAreaApplicationRate), ID_VP_KGHA,
                                         P_DEFAULT, T_CHANGE | T_TIME, bin_id(m, BIN_ACT));
-        ok &= p.add_device_process_data("Kijuttatott", d(DDI::ApplicationTotalMass_kg), ID_VP_KG,
+        ok &= p.add_device_process_data(tr("Kijuttatott"), d(DDI::ApplicationTotalMass_kg), ID_VP_KG,
                                         P_DEFAULT | P_SETTABLE, T_TOTAL, bin_id(m, BIN_TOTAL));
-        ok &= p.add_device_process_data("Osszes kijuttatott", d(DDI::LifetimeApplicationTotalMass), ID_VP_KG, P_DEFAULT,
+        ok &= p.add_device_process_data(tr("Osszes kijuttatott"), d(DDI::LifetimeApplicationTotalMass), ID_VP_KG, P_DEFAULT,
                                         T_TOTAL, bin_id(m, BIN_LIFE));
     }
 
     // --- szakaszok (balról jobbra; Y a vetősor közepétől)
     for (int i = 0; i < g.sections; ++i) {
         char name[16];
-        std::snprintf(name, sizeof(name), "Szakasz %d", i + 1);
+        std::snprintf(name, sizeof(name), tr("Szakasz %d"), i + 1);
         ok &= p.add_device_element(name, static_cast<std::uint16_t>(EN_SECTION0 + i), ID_BOOM, DEO::Type::Section,
                                    static_cast<std::uint16_t>(ID_SEC_EL + i));
-        ok &= p.add_device_property("X", 0, d(DDI::DeviceElementOffsetX), ID_VP_MM, static_cast<std::uint16_t>(ID_SEC_X + i));
-        ok &= p.add_device_property("Y", g.sec_y_mm[i], d(DDI::DeviceElementOffsetY), ID_VP_MM,
+        ok &= p.add_device_property(tr("X"), 0, d(DDI::DeviceElementOffsetX), ID_VP_MM, static_cast<std::uint16_t>(ID_SEC_X + i));
+        ok &= p.add_device_property(tr("Y"), g.sec_y_mm[i], d(DDI::DeviceElementOffsetY), ID_VP_MM,
                                     static_cast<std::uint16_t>(ID_SEC_Y + i));
-        ok &= p.add_device_property("Szelesseg", g.sec_w_mm[i], d(DDI::ActualWorkingWidth), ID_VP_M,
+        ok &= p.add_device_property(tr("Szelesseg"), g.sec_w_mm[i], d(DDI::ActualWorkingWidth), ID_VP_M,
                                     static_cast<std::uint16_t>(ID_SEC_W + i));
     }
 
@@ -188,7 +200,7 @@ bool build_ddop(isobus::DeviceDescriptorObjectPool &p, const seeder::Settings &s
     ok &= p.add_device_value_presentation("mm", 0, 1.0f, 0, ID_VP_MM);
     ok &= p.add_device_value_presentation("m", 0, 0.001f, 2, ID_VP_M);
     ok &= p.add_device_value_presentation("ha", 0, 0.0001f, 2, ID_VP_HA);
-    ok &= p.add_device_value_presentation("perc", 0, 1.0f / 60.0f, 0, ID_VP_MIN);
+    ok &= p.add_device_value_presentation(tr("perc"), 0, 1.0f / 60.0f, 0, ID_VP_MIN);
     ok &= p.add_device_value_presentation("kg/ha", 0, 0.01f, 1, ID_VP_KGHA);
     ok &= p.add_device_value_presentation("ms", 0, 1.0f, 0, ID_VP_MS);
     ok &= p.add_device_value_presentation("kg", 0, 1.0f, 0, ID_VP_KG);
@@ -245,7 +257,7 @@ void TcLink::update(const Snapshot &snap) {
     if (!snap.set.tc_enable) return; // TC kliens kikapcsolva: nem jelentkezünk be
     if (!started_) {
         if (!build_ddop(*ddop_, snap.set, ecu_->get_NAME().get_full_name())) return;
-        ddop_hash_ = seeder::ddop_relevant_hash(snap.set);
+        ddop_hash_ = ddop_hash(snap.set);
         // A képességeket a maximumra jelentjük; azt, hogy a TC-SEC/TC-GEO ténylegesen él-e,
         // a DDOP tartalma dönti el (a beállítás változásakor újratöltjük).
         client_->configure(ddop_, 1, seeder::MAX_SECTIONS, seeder::MAX_METERS, true, true, false, false, true);
@@ -255,7 +267,7 @@ void TcLink::update(const Snapshot &snap) {
         started_ = true;
         ++uploads_;
     }
-    const std::uint32_t h = seeder::ddop_relevant_hash(snap.set);
+    const std::uint32_t h = ddop_hash(snap.set);
     if (h != ddop_hash_) {
         pending_reupload_ = true;
         ddop_hash_ = h;

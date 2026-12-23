@@ -51,14 +51,14 @@ public sealed class RecordPage : UserControl
         _trend.SetSeries(Checked());
 
         var bar = Theme.Bar();
-        _rec = Theme.Btn("● CSV felvétel indítása", (_, _) => ToggleRecord(), Theme.Go);
+        _rec = Theme.Btn(L.N("● CSV felvétel indítása"), (_, _) => ToggleRecord(), Theme.Go);
         bar.Controls.Add(_rec);
-        bar.Controls.Add(Theme.Btn("Mappa megnyitása", (_, _) =>
+        bar.Controls.Add(Theme.Btn(L.N("Mappa megnyitása"), (_, _) =>
         {
             Directory.CreateDirectory(_settings.RecordDir);
             System.Diagnostics.Process.Start("explorer.exe", _settings.RecordDir);
         }));
-        bar.Controls.Add(Theme.Btn("Pillanatkép most", async (_, _) => await Snapshot("kezi", "")));
+        bar.Controls.Add(Theme.Btn(L.N("Pillanatkép most"), async (_, _) => await Snapshot("kezi", "")));
         bar.Controls.Add(_status);
 
         Controls.Add(_trend);
@@ -91,7 +91,7 @@ public sealed class RecordPage : UserControl
         if (++_rows % 50 == 0)
         {
             _csv.Flush();
-            _status.Text = $"Felvétel: {_rows} sor";
+            _status.Text = L.T("Felvétel: {0} sor", _rows);
         }
     }
 
@@ -101,9 +101,9 @@ public sealed class RecordPage : UserControl
         {
             _csv.Dispose();
             _csv = null;
-            _rec.Text = "● CSV felvétel indítása";
+            _rec.Text = L.T("● CSV felvétel indítása");
             _rec.BackColor = Theme.Go;
-            _status.Text = $"Felvétel leállítva ({_rows} sor)";
+            _status.Text = L.T("Felvétel leállítva ({0} sor)", _rows);
             return;
         }
         var all = new List<(string, string)>();
@@ -116,9 +116,9 @@ public sealed class RecordPage : UserControl
         _csv = new StreamWriter(file, false, new UTF8Encoding(true));
         _csv.WriteLine("ido;" + string.Join(';', _csvFields));
         _rows = 0;
-        _rec.Text = "■ Felvétel leállítása";
+        _rec.Text = L.T("■ Felvétel leállítása");
         _rec.BackColor = Theme.Stop;
-        _status.Text = "Felvétel: " + file;
+        _status.Text = L.T("Felvétel: {0}", file);
     }
 
     /// <summary>A teljes állapot (és a virtuális terminál) mentése egy JSON fájlba.</summary>
@@ -140,9 +140,9 @@ public sealed class RecordPage : UserControl
             Directory.CreateDirectory(_settings.RecordDir);
             var file = Path.Combine(_settings.RecordDir, $"pillanatkep_{DateTime.Now:yyyyMMdd_HHmmss}_{code}.json");
             await File.WriteAllTextAsync(file, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-            _status.Text = "Pillanatkép: " + file;
+            _status.Text = L.T("Pillanatkép: {0}", file);
         }
-        catch (Exception e) { _status.Text = "Pillanatkép hiba: " + e.Message; }
+        catch (Exception e) { _status.Text = L.T("Pillanatkép hiba: {0}", e.Message); }
     }
 
     protected override void Dispose(bool disposing)

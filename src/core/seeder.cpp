@@ -10,29 +10,29 @@ float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : 
 float maxf(float a, float b) { return a > b ? a : b; }
 
 const AlarmInfo ALARMS[] = {
-    {"METER1_STOPPED", "1. adagoló nem forog", Severity::Alarm},
-    {"METER2_STOPPED", "2. adagoló nem forog", Severity::Alarm},
-    {"METER1_RATE", "1. adagoló: előírt mennyiség nem tartható", Severity::Alarm},
-    {"METER2_RATE", "2. adagoló: előírt mennyiség nem tartható", Severity::Alarm},
-    {"FAN_LOW", "Turbina fordulat alacsony", Severity::Alarm},
-    {"FAN_HIGH", "Turbina fordulat magas", Severity::Warning},
-    {"HOPPER1_EMPTY", "1. tartály kiürült", Severity::Alarm},
-    {"HOPPER2_EMPTY", "2. tartály kiürült", Severity::Alarm},
-    {"NO_SPEED", "Nincs sebességjel", Severity::Alarm},
-    {"SPEED_FALLBACK", "GPS / ISOBUS sebesség kiesett, kerékjeladó", Severity::Warning},
-    {"OIL_HOT", "Hidraulikaolaj túlmelegedett", Severity::Alarm},
-    {"TEMP_SENSOR", "Olajhőmérő hiba", Severity::Warning},
-    {"PRESSURE_SENSOR", "Nyomásszenzor hiba", Severity::Warning},
-    {"SCALE_SENSOR", "Mérleg (HX711) nem válaszol", Severity::Warning},
-    {"WHEEL_NOT_CAL", "Kerékjeladó nincs kalibrálva", Severity::Info},
-    {"SIMULATION", "Szimuláció aktív", Severity::Info},
-    {"TC_LOST", "Task Controller kapcsolat megszakadt", Severity::Warning},
-    {"SPEED_MISMATCH", "Kerék és GPS sebesség eltér (csúszás)", Severity::Warning},
-    {"AOG_LOST", "AgOpenGPS kapcsolat megszakadt", Severity::Warning},
-    {"METER1_JAM", "1. adagoló beszorult", Severity::Alarm},
-    {"METER2_JAM", "2. adagoló beszorult", Severity::Alarm},
-    {"MOTOR1_FAULT", "1. motor: hiba / nincs CAN kapcsolat", Severity::Alarm},
-    {"MOTOR2_FAULT", "2. motor: hiba / nincs CAN kapcsolat", Severity::Alarm},
+    {"METER1_STOPPED", TRN("1. adagoló nem forog"), Severity::Alarm},
+    {"METER2_STOPPED", TRN("2. adagoló nem forog"), Severity::Alarm},
+    {"METER1_RATE", TRN("1. adagoló: előírt mennyiség nem tartható"), Severity::Alarm},
+    {"METER2_RATE", TRN("2. adagoló: előírt mennyiség nem tartható"), Severity::Alarm},
+    {"FAN_LOW", TRN("Turbina fordulat alacsony"), Severity::Alarm},
+    {"FAN_HIGH", TRN("Turbina fordulat magas"), Severity::Warning},
+    {"HOPPER1_EMPTY", TRN("1. tartály kiürült"), Severity::Alarm},
+    {"HOPPER2_EMPTY", TRN("2. tartály kiürült"), Severity::Alarm},
+    {"NO_SPEED", TRN("Nincs sebességjel"), Severity::Alarm},
+    {"SPEED_FALLBACK", TRN("GPS / ISOBUS sebesség kiesett, kerékjeladó"), Severity::Warning},
+    {"OIL_HOT", TRN("Hidraulikaolaj túlmelegedett"), Severity::Alarm},
+    {"TEMP_SENSOR", TRN("Olajhőmérő hiba"), Severity::Warning},
+    {"PRESSURE_SENSOR", TRN("Nyomásszenzor hiba"), Severity::Warning},
+    {"SCALE_SENSOR", TRN("Mérleg (HX711) nem válaszol"), Severity::Warning},
+    {"WHEEL_NOT_CAL", TRN("Kerékjeladó nincs kalibrálva"), Severity::Info},
+    {"SIMULATION", TRN("Szimuláció aktív"), Severity::Info},
+    {"TC_LOST", TRN("Task Controller kapcsolat megszakadt"), Severity::Warning},
+    {"SPEED_MISMATCH", TRN("Kerék és GPS sebesség eltér (csúszás)"), Severity::Warning},
+    {"AOG_LOST", TRN("AgOpenGPS kapcsolat megszakadt"), Severity::Warning},
+    {"METER1_JAM", TRN("1. adagoló beszorult"), Severity::Alarm},
+    {"METER2_JAM", TRN("2. adagoló beszorult"), Severity::Alarm},
+    {"MOTOR1_FAULT", TRN("1. motor: hiba / nincs CAN kapcsolat"), Severity::Alarm},
+    {"MOTOR2_FAULT", TRN("2. motor: hiba / nincs CAN kapcsolat"), Severity::Alarm},
 };
 static_assert(sizeof(ALARMS) / sizeof(ALARMS[0]) == static_cast<std::size_t>(AlarmId::COUNT), "alarm table");
 
@@ -89,12 +89,12 @@ constexpr AlarmId HOPPER_EMPTY[2] = {AlarmId::Hopper1Empty, AlarmId::Hopper2Empt
 // ------------------------------------------------------------------------- címkék
 const char *speed_source_label(SpeedSource s) {
     switch (s) {
-    case SpeedSource::Wheel: return "Kerékjeladó";
-    case SpeedSource::IsobusGround: return "ISOBUS föld (radar/GPS)";
-    case SpeedSource::IsobusWheel: return "ISOBUS traktor kerék";
-    case SpeedSource::IsobusMachine: return "ISOBUS gép által választott";
+    case SpeedSource::Wheel: return tr("Kerékjeladó");
+    case SpeedSource::IsobusGround: return tr("ISOBUS föld (radar/GPS)");
+    case SpeedSource::IsobusWheel: return tr("ISOBUS traktor kerék");
+    case SpeedSource::IsobusMachine: return tr("ISOBUS gép által választott");
     case SpeedSource::Nmea: return "NMEA GPS";
-    case SpeedSource::Simulated: return "Szimulált";
+    case SpeedSource::Simulated: return tr("Szimulált");
     case SpeedSource::Aog: return "AgOpenGPS";
     default: return "Nincs";
     }
@@ -102,29 +102,29 @@ const char *speed_source_label(SpeedSource s) {
 
 const char *sow_state_label(SowState s) {
     switch (s) {
-    case SowState::Off: return "Vetés KI";
-    case SowState::Raised: return "Gép kiemelve";
-    case SowState::Standing: return "Áll";
-    case SowState::Sowing: return "Vetés";
-    case SowState::Prefill: return "Feltöltés";
-    case SowState::Alarm: return "Riasztás";
+    case SowState::Off: return tr("Vetés KI");
+    case SowState::Raised: return tr("Gép kiemelve");
+    case SowState::Standing: return tr("Áll");
+    case SowState::Sowing: return tr("Vetés");
+    case SowState::Prefill: return tr("Feltöltés");
+    case SowState::Alarm: return tr("Riasztás");
     }
     return "";
 }
 
 const char *rev_label(RevState s) {
     switch (s) {
-    case RevState::StopBefore: return "Leállás (irányváltás előtt)";
-    case RevState::Reverse: return "Visszafúvás";
-    case RevState::StopAfter: return "Leállás (irányváltás után)";
-    default: return "Normál";
+    case RevState::StopBefore: return tr("Leállás (irányváltás előtt)");
+    case RevState::Reverse: return tr("Visszafúvás");
+    case RevState::StopAfter: return tr("Leállás (irányváltás után)");
+    default: return tr("Normál");
     }
 }
 
 const char *prefill_label(PrefillState s) {
     switch (s) {
-    case PrefillState::Filling: return "Feltöltés";
-    case PrefillState::AfterRun: return "START – indulhatsz";
+    case PrefillState::Filling: return tr("Feltöltés");
+    case PrefillState::AfterRun: return tr("START – indulhatsz");
     default: return "Nincs";
     }
 }
@@ -255,16 +255,16 @@ bool WheelCalibration::compute(float &ppm, const char **error) const {
     const char **e = error ? error : &dummy;
     ppm = 0.0f;
     if (pulses == 0) {
-        *e = "Nincs számolt impulzus";
+        *e = tr("Nincs számolt impulzus");
         return false;
     }
     if (distance_m < 10.0f) {
-        *e = "A mérési távolság legalább 10 m legyen";
+        *e = tr("A mérési távolság legalább 10 m legyen");
         return false;
     }
     ppm = static_cast<float>(pulses) * 100.0f / distance_m;
     if (ppm < 1.0f || ppm > 100000.0f) {
-        *e = "Irreális eredmény";
+        *e = tr("Irreális eredmény");
         return false;
     }
     *e = "";
@@ -405,7 +405,7 @@ void Seeder::replace_settings(const Settings &s) {
 // --- kezelőparancsok ---------------------------------------------------------------------
 void Seeder::set_master(bool on) {
     if (!electric_drive(settings_)) {
-        if (on) say("Talajhajtásnál a vetést a munkakapcsoló indítja");
+        if (on) say(tr("Talajhajtásnál a vetést a munkakapcsoló indítja"));
         master_ = false;
         return;
     }
@@ -432,37 +432,37 @@ void Seeder::toggle_section_auto() {
     switch (settings_.sec_src) {
     case 1:
         if (!settings_.tc_enable || !settings_.tc_sec) {
-            say("A TC-SEC ki van kapcsolva a beállításokban");
+            say(tr("A TC-SEC ki van kapcsolva a beállításokban"));
             return;
         }
         if (!status_.tc_connected && !sec_auto_) {
-            say("Nincs Task Controller kapcsolat");
+            say(tr("Nincs Task Controller kapcsolat"));
             return;
         }
         break;
     case 2:
         if (!settings_.aog_enable) {
-            say("Az AgOpenGPS kapcsolat ki van kapcsolva a beállításokban");
+            say(tr("Az AgOpenGPS kapcsolat ki van kapcsolva a beállításokban"));
             return;
         }
         if (!status_.aog_connected && !sec_auto_) {
-            say("Nincs AgOpenGPS kapcsolat");
+            say(tr("Nincs AgOpenGPS kapcsolat"));
             return;
         }
         break;
     default:
         sec_auto_ = false;
-        say("Nincs automata szakaszolás (Szakaszolás forrása: Nincs)");
+        say(tr("Nincs automata szakaszolás (Szakaszolás forrása: Nincs)"));
         return;
     }
     sec_auto_ = !sec_auto_;
-    say(sec_auto_ ? (settings_.sec_src == 2 ? "Automata szakaszolás (AgOpenGPS)" : "Automata szakaszolás (TC)")
-                  : "Kézi szakaszolás");
+    say(sec_auto_ ? (settings_.sec_src == 2 ? tr("Automata szakaszolás (AgOpenGPS)") : tr("Automata szakaszolás (TC)"))
+                  : tr("Kézi szakaszolás"));
 }
 
 void Seeder::set_auto(bool on) {
     if (!on && !electric_drive(settings_)) {
-        say("Kézi adagolás csak elektromos hajtásnál");
+        say(tr("Kézi adagolás csak elektromos hajtásnál"));
         return;
     }
     if (!on && !manual_) {
@@ -474,25 +474,25 @@ void Seeder::set_auto(bool on) {
     }
     if (manual_ == !on) return;
     manual_ = !on;
-    say(manual_ ? "Kézi adagolás: a +/− a motorfordulatot lépteti" : "Automata adagolás");
+    say(manual_ ? tr("Kézi adagolás: a +/− a motorfordulatot lépteti") : tr("Automata adagolás"));
 }
 
 bool Seeder::copy_meter(int from) {
     if (meter_count(settings_) < 2) {
-        say("Csak két adagolónál");
+        say(tr("Csak két adagolónál"));
         return refuse(Refusal::NoSuchUnit);
     }
     if (from < 0 || from > 1) return false;
     const int to = 1 - from;
     set_param(to == 1 ? P_rate2 : P_rate1, rate_setting(settings_, from));
     set_param(to == 1 ? P_cal2_kg_rev : P_cal1_kg_rev, cal_kg_rev(settings_, from));
-    say(from == 0 ? "1. adagoló leforgatása átmásolva a 2.-ra" : "2. adagoló leforgatása átmásolva az 1.-re");
+    say(from == 0 ? tr("1. adagoló leforgatása átmásolva a 2.-ra") : tr("2. adagoló leforgatása átmásolva az 1.-re"));
     return true;
 }
 
 bool Seeder::crank_copy_to_other() {
     if (crank_.hold) {
-        say("Előbb állítsd le a leforgatást");
+        say(tr("Előbb állítsd le a leforgatást"));
         return refuse(Refusal::Busy);
     }
     // ha van mentetlen mérés, előbb a kiválasztott adagolóhoz mentjük
@@ -526,7 +526,7 @@ void Seeder::set_external_stop(bool held) {
         crank_hold(false);
         motor_tune_stop();
         jam_test_stop();
-        if (busy) say("STOP (külső kijelző)");
+        if (busy) say(tr("STOP (külső kijelző)"));
     }
     ext_stop_ = held;
 }
@@ -540,7 +540,7 @@ void Seeder::toggle_cooler_mode() {
 }
 void Seeder::toggle_cooler() {
     if (!persistent_.cooler_manual) {
-        say("A hűtőventilátor automata módban van");
+        say(tr("A hűtőventilátor automata módban van"));
         return;
     }
     cooler_manual_on_ = !cooler_manual_on_;
@@ -548,36 +548,36 @@ void Seeder::toggle_cooler() {
 
 bool Seeder::cooler_reverse() {
     if (!settings_.temp_enable || !settings_.rev_enable) {
-        say("A visszafúvás nincs engedélyezve (Olajhőmérséklet beállítások)");
+        say(tr("A visszafúvás nincs engedélyezve (Olajhőmérséklet beállítások)"));
         return false;
     }
     if (rev_ == RevState::Idle) {
         rev_ = RevState::StopBefore;
         rev_timer_ = 0.0f;
-        say("Visszafúvás: a ventilátor leáll, utána irányt vált");
+        say(tr("Visszafúvás: a ventilátor leáll, utána irányt vált"));
     } else if (rev_ == RevState::StopBefore) {
         rev_ = RevState::Idle;
-        say("Visszafúvás megszakítva");
+        say(tr("Visszafúvás megszakítva"));
     } else if (rev_ == RevState::Reverse) {
         rev_ = RevState::StopAfter;   // biztonságos visszaváltás: előbb leáll
         rev_timer_ = 0.0f;
-        say("Visszafúvás leállítva");
+        say(tr("Visszafúvás leállítva"));
     }
     return true;
 }
 
 bool Seeder::prefill_start() {
     if (!electric_drive(settings_)) {
-        say("Feltöltés csak elektromos adagolóhajtással");
+        say(tr("Feltöltés csak elektromos adagolóhajtással"));
         return false;
     }
     if (crank_.hold) {
-        say("Előbb állítsd le a leforgatást");
+        say(tr("Előbb állítsd le a leforgatást"));
         return false;
     }
     prefill_ = settings_.prefill_time_s > 0.05f ? PrefillState::Filling : PrefillState::AfterRun;
     prefill_timer_ = prefill_ == PrefillState::Filling ? settings_.prefill_time_s : settings_.prefill_after_s;
-    say("Csőfeltöltés");
+    say(tr("Csőfeltöltés"));
     return true;
 }
 void Seeder::prefill_stop() { prefill_ = PrefillState::Idle; }
@@ -737,17 +737,17 @@ void Seeder::crank_set_measured(float kg) {
 }
 bool Seeder::crank_add_weight(float kg) {
     if (!(kg > 0.0f)) {
-        say("A tömeg legyen nagyobb 0-nál");
+        say(tr("A tömeg legyen nagyobb 0-nál"));
         return refuse(Refusal::BadParam);
     }
     if (crank_.weight_count >= CrankCalibration::MAX_WEIGHTS) {
-        say("Legfeljebb 10 részmérés lehet");
+        say(tr("Legfeljebb 10 részmérés lehet"));
         return refuse(Refusal::ListFull);
     }
     crank_.weights[crank_.weight_count++] = clampf(kg, 0.0f, 500.0f);
     update_crank_result();
     static char msg[48];   // say() a mutatót tárolja
-    std::snprintf(msg, sizeof(msg), "%d. mérés hozzáadva", crank_.weight_count);
+    std::snprintf(msg, sizeof(msg), tr("%d. mérés hozzáadva"), crank_.weight_count);
     say(msg);
     return true;
 }
@@ -765,11 +765,11 @@ void Seeder::crank_clear_weights() {
 }
 bool Seeder::crank_take_scale() {
     if (!settings_.scale_enable || !status_.scale.valid) {
-        say("Nincs érvényes mérlegadat");
+        say(tr("Nincs érvényes mérlegadat"));
         return refuse(settings_.scale_enable ? Refusal::NoScaleData : Refusal::NotSupported);
     }
     if (status_.scale.net_kg <= 0.0f) {
-        say("A mérleg üres (előbb tárázz, majd tedd rá a vödröt)");
+        say(tr("A mérleg üres (előbb tárázz, majd tedd rá a vödröt)"));
         return refuse(Refusal::ScaleEmpty);
     }
     return crank_add_weight(status_.scale.net_kg);
@@ -777,7 +777,7 @@ bool Seeder::crank_take_scale() {
 bool Seeder::crank_save() {
     update_crank_result();
     if (crank_result_.kg_per_rev <= 0.0) {
-        say("Előbb add meg a lemért tömeget");
+        say(tr("Előbb add meg a lemért tömeget"));
         return refuse(Refusal::NoWeight);
     }
     const int m = crank_.meter < meter_count(settings_) ? crank_.meter : 0;
@@ -785,7 +785,7 @@ bool Seeder::crank_save() {
     persistent_.meter_crop[m] = static_cast<std::int8_t>(crank_.crop);   // terhelési alapszint ehhez a növényhez
     persistent_dirty = true;
     crank_.session = false;
-    say("Kg/fordulat elmentve");
+    say(tr("Kg/fordulat elmentve"));
     return true;
 }
 bool Seeder::crank_hold(bool pressed, float timeout_s) {
@@ -795,23 +795,23 @@ bool Seeder::crank_hold(bool pressed, float timeout_s) {
         return true;
     }
     if (!electric_drive(settings_)) {
-        say("Motoros leforgatás csak elektromos hajtással (talajhajtásnál kézzel tekerj)");
+        say(tr("Motoros leforgatás csak elektromos hajtással (talajhajtásnál kézzel tekerj)"));
         return refuse(Refusal::NotElectric);
     }
     if (ext_stop_) {   // a külső kijelző STOP gombja nyomva: nem indulhat
-        say("A külső kijelző STOP gombja nyomva");
+        say(tr("A külső kijelző STOP gombja nyomva"));
         return refuse(Refusal::ExternalStop);
     }
     if (master_ || status_.moving) {
-        say("Leforgatás csak álló gépnél, vetés KI állapotban");
+        say(tr("Leforgatás csak álló gépnél, vetés KI állapotban"));
         return refuse(status_.moving ? Refusal::Moving : Refusal::Metering);
     }
     if (tuner_.active()) {
-        say("Önhangolás folyamatban");
+        say(tr("Önhangolás folyamatban"));
         return refuse(Refusal::Tuning);
     }
     if (settings_.crank_autostop && crank_.target_reached) {
-        if (!crank_.hold) say("Elérted a célfordulatot – mérd le, vagy nullázd a számlálót");
+        if (!crank_.hold) say(tr("Elérted a célfordulatot – mérd le, vagy nullázd a számlálót"));
         return refuse(Refusal::TargetReached);
     }
     if (!crank_.hold) {
@@ -830,44 +830,44 @@ bool Seeder::crank_hold(bool pressed, float timeout_s) {
 bool Seeder::motor_tune_start(int meter) {
     const Settings &S = settings_;
     if (!electric_drive(S)) {
-        say("Önhangolás csak elektromos hajtással");
+        say(tr("Önhangolás csak elektromos hajtással"));
         return false;
     }
     if (meter < 0 || meter >= meter_count(S)) {
-        say("Nincs ilyen adagoló");
+        say(tr("Nincs ilyen adagoló"));
         return false;
     }
     if (master_ || status_.moving) {
-        say("Önhangolás csak álló gépnél, vetés KI állapotban");
+        say(tr("Önhangolás csak álló gépnél, vetés KI állapotban"));
         return false;
     }
     if (crank_.hold || prefill_ != PrefillState::Idle) {
-        say("Előbb állítsd le a leforgatást / csőfeltöltést");
+        say(tr("Előbb állítsd le a leforgatást / csőfeltöltést"));
         return false;
     }
     if (keya_drive(S)) {
-        say("Keya CAN-motornál nincs önhangolás (a motor maga szabályoz)");
+        say(tr("Keya CAN-motornál nincs önhangolás (a motor maga szabályoz)"));
         return false;
     }
     if (S.encoder_ppr < 10) {
-        say("Az önhangoláshoz legalább 10 imp/ford enkóder kell");
+        say(tr("Az önhangoláshoz legalább 10 imp/ford enkóder kell"));
         return false;
     }
     tuner_.start(meter, S.pwm_max_pct);
-    say(meter == 0 ? "Önhangolás indul: 1. adagoló – tégy alá edényt" : "Önhangolás indul: 2. adagoló – tégy alá edényt");
+    say(meter == 0 ? tr("Önhangolás indul: 1. adagoló – tégy alá edényt") : tr("Önhangolás indul: 2. adagoló – tégy alá edényt"));
     return true;
 }
 
 void Seeder::motor_tune_stop() {
     if (tuner_.active()) {
-        tuner_.abort("Megszakítva");
-        say("Önhangolás megszakítva");
+        tuner_.abort(tr("Megszakítva"));
+        say(tr("Önhangolás megszakítva"));
     }
 }
 
 bool Seeder::motor_tune_accept() {
     if (tuner_.phase() != TunePhase::Done || !tuner_.result().valid) {
-        say("Nincs elfogadható mérés");
+        say(tr("Nincs elfogadható mérés"));
         return false;
     }
     const TuneResult r = tuner_.result();
@@ -876,12 +876,12 @@ bool Seeder::motor_tune_accept() {
     set_param(P_reg_gain, static_cast<float>(r.gain));
     for (auto &m : motor_) m.reset();
     tuner_.clear();
-    say("Önhangolás eredménye mentve (kézzel tovább állítható)");
+    say(tr("Önhangolás eredménye mentve (kézzel tovább állítható)"));
     return true;
 }
 
 void Seeder::motor_tune_discard() {
-    if (tuner_.active()) tuner_.abort("Megszakítva");
+    if (tuner_.active()) tuner_.abort(tr("Megszakítva"));
     tuner_.clear();
 }
 
@@ -933,25 +933,25 @@ void Seeder::update_load(int i, int k, const MotorOutput &mo, float target_rpm, 
 bool Seeder::jam_test_start(int meter) {
     const Settings &S = settings_;
     if (!electric_drive(S)) {
-        say("Visszafordítás csak elektromos hajtással");
+        say(tr("Visszafordítás csak elektromos hajtással"));
         return false;
     }
     if (!motor_reversible(S)) {
-        say("Visszafordításhoz irányváltós bekötés kell (PWM + DIR vagy IBT-2)");
+        say(tr("Visszafordításhoz irányváltós bekötés kell (PWM + DIR vagy IBT-2)"));
         return false;
     }
     if (meter < 0 || meter >= meter_count(S)) {
-        say("Nincs ilyen adagoló");
+        say(tr("Nincs ilyen adagoló"));
         return false;
     }
     if (master_ || status_.moving || crank_.hold || tuner_.active() || prefill_ != PrefillState::Idle) {
-        say("Próba csak álló gépnél, vetés KI állapotban");
+        say(tr("Próba csak álló gépnél, vetés KI állapotban"));
         return false;
     }
     const int k = shared_motor(S) ? 0 : meter;
     jam_test_meter_ = meter;
     if (!jam_[k].start_test(jam_config())) return false;
-    say(meter == 0 ? "Visszafordítás próba: 1. adagoló" : "Visszafordítás próba: 2. adagoló");
+    say(meter == 0 ? tr("Visszafordítás próba: 1. adagoló") : tr("Visszafordítás próba: 2. adagoló"));
     return true;
 }
 
@@ -976,64 +976,64 @@ void Seeder::crank_reset_count() {
 // --- mérleg, nyomás ----------------------------------------------------------------------------
 bool Seeder::scale_tare() {
     if (!scale_has_) {
-        say("Nincs mérlegadat");
+        say(tr("Nincs mérlegadat"));
         return refuse(Refusal::NoScaleData);
     }
     set_param(P_scale_offset, std::round(scale_filtered_));
-    say("Mérleg nullázva (tára)");
+    say(tr("Mérleg nullázva (tára)"));
     return true;
 }
 bool Seeder::scale_calibrate(float known_kg) {
     if (!scale_has_ || known_kg <= 0.0f) {
-        say("Tegyél fel ismert súlyt és add meg a tömegét");
+        say(tr("Tegyél fel ismert súlyt és add meg a tömegét"));
         return false;
     }
     const float diff = scale_filtered_ - settings_.scale_offset;
     const float factor = diff / known_kg;
     if (!(std::fabs(factor) >= 1.0f)) {
-        say("A mérleg nem érzékel terhelést");
+        say(tr("A mérleg nem érzékel terhelést"));
         return false;
     }
     set_param(P_scale_factor, std::fabs(factor));
-    if (factor < 0.0f) say("Kalibrálva (fordított bekötésű cella)");
-    else say("Mérleg kalibrálva");
+    if (factor < 0.0f) say(tr("Kalibrálva (fordított bekötésű cella)"));
+    else say(tr("Mérleg kalibrálva"));
     return true;
 }
 bool Seeder::tscale_tare() {
     if (!tscale_has_) {
-        say("Nincs tartálymérleg-adat");
+        say(tr("Nincs tartálymérleg-adat"));
         return false;
     }
     set_param(P_tscale_offset, std::round(tscale_filtered_));
-    say("Tartálymérleg nullázva (üres tartály)");
+    say(tr("Tartálymérleg nullázva (üres tartály)"));
     return true;
 }
 bool Seeder::tscale_calibrate(float known_kg) {
     if (!tscale_has_ || known_kg <= 0.0f) {
-        say("Tegyél a tartályba ismert súlyt és add meg a tömegét");
+        say(tr("Tegyél a tartályba ismert súlyt és add meg a tömegét"));
         return false;
     }
     const float factor = (tscale_filtered_ - settings_.tscale_offset) / known_kg;
     if (!(std::fabs(factor) >= 1.0f)) {
-        say("A tartálymérleg nem érzékel terhelést");
+        say(tr("A tartálymérleg nem érzékel terhelést"));
         return false;
     }
     set_param(P_tscale_factor, std::fabs(factor));
-    say(factor < 0.0f ? "Tartálymérleg kalibrálva (fordított bekötés)" : "Tartálymérleg kalibrálva");
+    say(factor < 0.0f ? tr("Tartálymérleg kalibrálva (fordított bekötés)") : tr("Tartálymérleg kalibrálva"));
     return true;
 }
 bool Seeder::pressure_calibrate(float known_bar) {
     if (!settings_.pressure_enable || !status_.pressure_ok || pressure_raw_bar_ <= 0.5f) {
-        say("Nincs érvényes nyomásjel (legyen nyomás alatt)");
+        say(tr("Nincs érvényes nyomásjel (legyen nyomás alatt)"));
         return false;
     }
     const float factor = (known_bar - settings_.pressure_zero_bar) / pressure_raw_bar_;
     if (factor < PARAMS[P_pressure_cal].min || factor > PARAMS[P_pressure_cal].max) {
-        say("Túl nagy eltérés (ellenőrizd a méréshatárt és a jeltípust)");
+        say(tr("Túl nagy eltérés (ellenőrizd a méréshatárt és a jeltípust)"));
         return false;
     }
     set_param(P_pressure_cal, factor);
-    say("Nyomásmérés kalibrálva");
+    say(tr("Nyomásmérés kalibrálva"));
     return true;
 }
 
@@ -1216,7 +1216,7 @@ void Seeder::tick(const TickInputs &input) {
         crank_btn_time_ = btn ? crank_btn_time_ + dt : 0.0f;
         if (btn && crank_btn_time_ >= 2.0f && crank_btn_time_ - dt < 2.0f) {
             crank_reset_count();
-            say("Leforgatás: számláló nullázva (gépre szerelt gomb)");
+            say(tr("Leforgatás: számláló nullázva (gépre szerelt gomb)"));
         }
     }
     crank_btn_last_ = btn;
@@ -1228,7 +1228,7 @@ void Seeder::tick(const TickInputs &input) {
     // önhangolás: biztonsági leállítás
     if (tuner_.active() && (!elec || master_ || moving || crank_.hold || prefill_ != PrefillState::Idle ||
                             tuner_.meter() >= n_met))
-        tuner_.abort("Megszakítva (vetés BE / haladás / leforgatás)");
+        tuner_.abort(tr("Megszakítva (vetés BE / haladás / leforgatás)"));
 
     // --- adagolók
     Status &st = status_;
@@ -1455,7 +1455,7 @@ void Seeder::tick(const TickInputs &input) {
             if (crank_.session) {
                 crank_beep_s_ = 1.5f;
                 crank_blink_s_ = 0.0f;   // a "kész" jelzés innen indul
-                say("Leforgatás kész – mérd le a vetőmagot");
+                say(tr("Leforgatás kész – mérd le a vetőmagot"));
             }
             if (S.crank_autostop) crank_.hold = false;
         }
@@ -1971,7 +1971,7 @@ std::string Seeder::status_json() const {
     const auto &r = st.crank_result;
     append_kv(o, "meter", static_cast<double>(c.meter), 0);
     append_kv(o, "crop", static_cast<double>(c.crop), 0);
-    append_kv(o, "crop_name", chart::crop_name(c.crop));
+    append_kv(o, "crop_name", tr(chart::crop_name(c.crop)));
     append_kv(o, "turn_option", static_cast<double>(c.turn_option), 0);
     append_kv(o, "turns", chart::turns(c.turn_option, settings_.crank_turns_10), 1);
     append_kv(o, "wanted", rate_setting(settings_, c.meter), 1);
@@ -1995,7 +1995,7 @@ std::string Seeder::status_json() const {
     }
     o += "],";
     append_kv(o, "scale", r.scale, 1);
-    append_kv(o, "setup", chart::setup_text(r));
+    append_kv(o, "setup", tr(chart::setup_text(r)));
     append_kv(o, "expected_kg", r.expected_kg, 3);
     append_kv(o, "corrected_valid", r.corrected_valid);
     append_kv(o, "corrected_scale", r.corrected_scale, 1);
@@ -2027,7 +2027,7 @@ std::string Seeder::status_json() const {
         const AlarmInfo &a = alarm_info(static_cast<AlarmId>(i));
         char buf[220];
         std::snprintf(buf, sizeof(buf), "%s{\"code\":\"%s\",\"text\":\"%s\",\"sev\":%d,\"new\":%s}",
-                      first ? "" : ",", a.code, json_escape(a.text).c_str(), static_cast<int>(a.severity),
+                      first ? "" : ",", a.code, json_escape(tr(a.text)).c_str(), static_cast<int>(a.severity),
                       ((st.alarms_unacked >> i) & 1u) ? "true" : "false");
         o += buf;
         first = false;

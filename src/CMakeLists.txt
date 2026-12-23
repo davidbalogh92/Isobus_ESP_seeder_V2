@@ -10,4 +10,5 @@ idf_component_register(
              driver esp_timer esp_partition esp_system esp_rom mbedtls)
 # ISO 11783-6 object pool (bináris) és a webes felület (szöveg, lezáró \0-val)
 target_add_binary_data(${COMPONENT_TARGET} "../generated/object_pool.iop" BINARY)
+target_add_binary_data(${COMPONENT_TARGET} "../generated/object_pool_en.iop" BINARY)
 target_add_binary_data(${COMPONENT_TARGET} "../web/index.html" TEXT)

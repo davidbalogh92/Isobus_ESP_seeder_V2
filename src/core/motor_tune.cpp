@@ -1,4 +1,5 @@
 #include "seeder/motor_tune.hpp"
+#include "seeder/i18n.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -7,12 +8,12 @@ namespace seeder {
 
 const char *tune_phase_label(TunePhase p) {
     switch (p) {
-    case TunePhase::StartUp: return "Indulás keresése";
-    case TunePhase::StopDown: return "Megállás keresése";
-    case TunePhase::Points: return "Fordulat mérése";
-    case TunePhase::Done: return "Kész";
+    case TunePhase::StartUp: return tr("Indulás keresése");
+    case TunePhase::StopDown: return tr("Megállás keresése");
+    case TunePhase::Points: return tr("Fordulat mérése");
+    case TunePhase::Done: return tr("Kész");
     case TunePhase::Failed: return "Sikertelen";
-    default: return "Nincs mérés";
+    default: return tr("Nincs mérés");
     }
 }
 
@@ -41,7 +42,7 @@ void MotorTuner::start(int meter, float pwm_cap) {
     meter_ = meter;
     cap_ = pwm_cap > 5.0f ? (pwm_cap < 100.0f ? pwm_cap : 100.0f) : 5.0f;
     phase_ = TunePhase::StartUp;
-    msg_ = "Indulás keresése";
+    msg_ = tr("Indulás keresése");
 }
 
 void MotorTuner::abort(const char *reason) {
@@ -94,7 +95,7 @@ float MotorTuner::step(float dt, float rpm, float since_pulse_s, std::uint32_t p
         fast_rpm = t > 0.0f ? static_cast<float>(c) / t * 60.0f / ppr : 0.0f;
     }
     if (elapsed_ > MAX_TIME_S) {
-        fail("Időtúllépés – a mérés nem fejeződött be");
+        fail(tr("Időtúllépés – a mérés nem fejeződött be"));
         return 0.0f;
     }
     const bool turning = since_pulse_s < 0.8f && rpm > 0.2f;
@@ -108,14 +109,14 @@ float MotorTuner::step(float dt, float rpm, float since_pulse_s, std::uint32_t p
                 phase_ = TunePhase::StopDown;
                 phase_t_ = 0.0f;
                 pwm_ = res_.start_pwm + 5.0f < cap_ ? res_.start_pwm + 5.0f : cap_;
-                msg_ = "Megállás keresése";
+                msg_ = tr("Megállás keresése");
             }
         } else {
             run_t_ = 0.0f;
             first_run_pwm_ = -1.0f;
             pwm_ += START_RAMP_PCT_S * dt;
             if (pwm_ > START_MAX_PCT || pwm_ > cap_) {
-                fail("A motor nem indul (enkóder, bekötés, PWM max?)");
+                fail(tr("A motor nem indul (enkóder, bekötés, PWM max?)"));
                 return 0.0f;
             }
         }
@@ -142,13 +143,13 @@ float MotorTuner::step(float dt, float rpm, float since_pulse_s, std::uint32_t p
                 levels_[nlevels_++] = cap_;
             }
             if (nlevels_ < 2) {
-                fail("Az indulási PWM túl közel van a PWM maximumhoz");
+                fail(tr("Az indulási PWM túl közel van a PWM maximumhoz"));
                 return 0.0f;
             }
             phase_ = TunePhase::Points;
             point_ = -1;
             next_point();
-            msg_ = "Fordulat mérése";
+            msg_ = tr("Fordulat mérése");
         } else {
             pwm_ -= STOP_RAMP_PCT_S * dt;
             if (pwm_ < 0.0f) pwm_ = 0.0f;
@@ -195,7 +196,7 @@ void MotorTuner::finish() {
     pwm_ = 0.0f;
     const int n = res_.points;
     if (n < 2 || res_.rpm[n - 1] < 1.0f) {
-        fail("Nem mérhető fordulat");
+        fail(tr("Nem mérhető fordulat"));
         return;
     }
     // egyenes illesztése (legkisebb négyzetek): rpm = a·pwm + b
@@ -212,14 +213,14 @@ void MotorTuner::finish() {
     if (a <= 0.0) {
         // a mért pontok és a legnagyobb impulzus-frekvencia a hibaüzenetben: ha a motor láthatóan gyorsul,
         // de a fordulat nem nő, a bemenet nem számolja a sűrű impulzusokat (enkóder felbontás / jelillesztés)
-        int k = std::snprintf(msg_buf_, sizeof msg_buf_, "A fordulat nem nő a PWM-mel (");
+        int k = std::snprintf(msg_buf_, sizeof msg_buf_, "%s", tr("A fordulat nem nő a PWM-mel ("));
         float top = 0.0f;
         for (int i = 0; i < n && k > 0 && k < static_cast<int>(sizeof msg_buf_); ++i) {
             k += std::snprintf(msg_buf_ + k, sizeof msg_buf_ - k, "%s%.0f%%: %.1f", i ? ", " : "", res_.pwm[i], res_.rpm[i]);
             top = std::fmax(top, res_.rpm[i]);
         }
         if (k > 0 && k < static_cast<int>(sizeof msg_buf_))
-            std::snprintf(msg_buf_ + k, sizeof msg_buf_ - k, " 1/min; %.0f Hz impulzus) – enkóder, imp/ford, bemenet?",
+            std::snprintf(msg_buf_ + k, sizeof msg_buf_ - k, tr(" 1/min; %.0f Hz impulzus) – enkóder, imp/ford, bemenet?"),
                           ppr_ > 0.0f ? top * ppr_ / 60.0f : 0.0f);
         fail(msg_buf_);
         return;
@@ -246,7 +247,7 @@ void MotorTuner::finish() {
     res_.gain = t < 0.0f ? 5 : t <= 0.25f ? 6 : t <= 0.5f ? 5 : t <= 0.9f ? 4 : 3;
     res_.valid = true;
     phase_ = TunePhase::Done;
-    msg_ = "Kész – fogadd el, vagy vesd el";
+    msg_ = tr("Kész – fogadd el, vagy vesd el");
 }
 
 } // namespace seeder

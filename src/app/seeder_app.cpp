@@ -29,9 +29,12 @@
 
 #include <cmath>
 #include <cstdlib>
+#include "seeder/i18n.hpp"
+
+using seeder::tr;
 
 #ifndef SEEDER_FW_VERSION
-#define SEEDER_FW_VERSION "2.6.3"
+#define SEEDER_FW_VERSION "2.7.0"
 #endif
 
 namespace app {
@@ -54,6 +57,7 @@ namespace {
 struct PoolSource {
     const std::uint8_t *pool = nullptr;
     std::uint32_t size = 0;
+    const vt::PoolTables *tables = &vt::POOL_TABLES[0];   ///< a pool nyelvének méretezési táblái
     ScaleTarget target;
     bool ready = false;
 };
@@ -75,7 +79,7 @@ bool pool_chunk(std::uint32_t, std::uint32_t offset, std::uint32_t n, std::uint8
         g_pool.target = std::move(t);
         g_pool.ready = true;
     }
-    return scale_pool_range(g_pool.pool, g_pool.size, g_pool.target, offset, n, buf);
+    return scale_pool_range(g_pool.pool, g_pool.size, *g_pool.tables, g_pool.target, offset, n, buf);
 }
 
 // AUX-N hozzárendelések betöltése / mentése (a VT kliens hívja, context = AuxN)
@@ -163,7 +167,13 @@ std::string SeederApp::keya_json() const { return keya_->json(); }
 
 bool SeederApp::aux_input(std::uint16_t function, std::uint16_t value1) { return aux_->on_input(function, value1); }
 
-std::string SeederApp::virtual_vt_json() const { return vscreen_ ? vscreen_->json(vt::POOL_VERSION) : "{}"; }
+const char *SeederApp::pool_version(seeder::Lang l) {
+    return l == seeder::Lang::En ? vt::POOL_VERSION_EN : vt::POOL_VERSION_HU;
+}
+
+std::string SeederApp::virtual_vt_json() const {
+    return vscreen_ ? vscreen_->json(pool_version(seeder::lang())) : "{}";
+}
 
 bool SeederApp::virtual_vt_event(const std::string &kind, std::uint16_t id, std::uint8_t act, std::uint32_t value) {
     if (!vui_) return false;
@@ -179,15 +189,18 @@ SeederApp::~SeederApp() {
     if (vt_) vt_->terminate();
 }
 
-bool SeederApp::start(std::uint8_t can_channel, const std::uint8_t *pool, std::uint32_t pool_size) {
-    if (!pool || pool_size < 256) return false;
+bool SeederApp::start(std::uint8_t can_channel, PoolImage hu, PoolImage en) {
+    if (!hu.data || hu.size < 256 || !en.data || en.size < 256) return false;
     can_channel_ = can_channel;
-    pool_ = pool;
-    pool_size_ = pool_size;
+    pools_[0] = hu;
+    pools_[1] = en;
     int delay = 0;
     {
         std::lock_guard<std::mutex> g(shared_.lock);
         delay = shared_.core.settings().isobus_delay_s;
+        const int ui_lang = shared_.core.settings().ui_lang;
+        if (ui_lang == 1) seeder::set_lang(seeder::Lang::Hu);
+        else if (ui_lang == 2) seeder::set_lang(seeder::Lang::En);
     }
     if (delay > 0) {
         // a címigénylés (bejelentkezés a buszra) később indul, hogy a lassabban induló terminál lássa
@@ -201,8 +214,6 @@ bool SeederApp::start(std::uint8_t can_channel, const std::uint8_t *pool, std::u
 bool SeederApp::do_start() {
     start_pending_ = false;
     const std::uint8_t can_channel = can_channel_;
-    const std::uint8_t *pool = pool_;
-    const std::uint32_t pool_size = pool_size_;
     int ecu_instance = 0;
     {
         std::lock_guard<std::mutex> g(shared_.lock);
@@ -249,15 +260,15 @@ bool SeederApp::do_start() {
                 EXTDISP_PGN, f, EXTDISP_FRAME_LEN, ecu_, display_partner_, isobus::CANIdentifier::CANPriority::PriorityDefault6);
         });
     }
-    if (!ecu_ || !vt_partner_ || !tc_partner_ || !pool || pool_size < 256) return false;
+    if (!ecu_ || !vt_partner_ || !tc_partner_ || !pools_[0].data || !pools_[1].data) return false;
 
     vt_ = std::make_shared<app::AuxVtClient>(vt_partner_, ecu_);   // + aktív AUX hozzárendelések a joystick címkékhez
-    g_pool.pool = pool;
-    g_pool.size = pool_size;
-    g_pool.ready = false;
-    // saját méretezés feltöltés közben (lásd pool_chunk): a 400×400-ra tervezett pool a terminál
-    // maszkjához, a softkey-képek a gomb valódi méretéhez igazodnak
-    vt_->register_object_pool_data_chunk_callback(0, pool_size, &pool_chunk, vt::POOL_VERSION);
+    // a terminál nyelve (Language Command): a VT kliens a saját példányát csak az initialize()-ban indítaná,
+    // de a poolt a nyelv szerint választjuk, ezért már előtte figyeljük (lásd vt_language_step)
+    vt_->languageCommandInterface.initialize();
+    vt_initialized_ = false;
+    lang_wait_s_ = 0.0f;
+    lang_req_s_ = 1.0f;
     ui_ = std::make_unique<VtUi>(shared_, make_real_vt_sink(vt_));
     ui_->set_wifi_toggle([this] { wifi_request(!wifi_->on(), WifiService::Source::Vt); });
     ui_->attach(*vt_);
@@ -272,7 +283,7 @@ bool SeederApp::do_start() {
         [this](const isobus::VirtualTerminalClient::AuxiliaryAssignmentFailureEvent &e) {
             aux_->failed(static_cast<unsigned>(e.reason));
         });
-    vt_->initialize(true);
+    // a VT kliens (vt_->initialize) a nyelv eldőltekor indul: vt_language_step → vt_begin
 
     tc_ = std::make_unique<TcLink>(shared_, tc_partner_, ecu_);
 
@@ -364,7 +375,10 @@ void SeederApp::update(float dt_s, const HwInputs &hw) {
         start_delay_ -= dt_s;
         if (start_delay_ <= 0.0f) do_start();
     }
+    if (snap.set.ui_lang == 1) seeder::set_lang(seeder::Lang::Hu);   // kényszerített nyelv: ISOBUS nélkül is
+    else if (snap.set.ui_lang == 2) seeder::set_lang(seeder::Lang::En);
     if (!started_) return;
+    vt_language_step(dt_s, snap.set.ui_lang);
     update_ext_display(snap);
     update_aux_labels(snap);
     watchdog(dt_s, snap.set.isobus_retry_s);
@@ -382,10 +396,10 @@ WifiService::Result SeederApp::wifi_request(bool on, WifiService::Source src) {
     const bool was = wifi_->on();
     const WifiService::Result r = wifi_->request(on, src);
     const char *msg = nullptr;
-    if (r == WifiService::Result::InhibitedWork) msg = "WiFi: aktív munkakapcsolónál nem kapcsolható be";
-    else if (r == WifiService::Result::BusyOta) msg = "WiFi: frissítés (OTA) fut – nem kapcsolható ki";
-    else if (on && !was) msg = "WiFi szerviz mód BE";
-    else if (!on && was) msg = "WiFi szerviz mód KI";
+    if (r == WifiService::Result::InhibitedWork) msg = tr("WiFi: aktív munkakapcsolónál nem kapcsolható be");
+    else if (r == WifiService::Result::BusyOta) msg = tr("WiFi: frissítés (OTA) fut – nem kapcsolható ki");
+    else if (on && !was) msg = tr("WiFi szerviz mód BE");
+    else if (!on && was) msg = tr("WiFi szerviz mód KI");
     if (msg) {
         std::lock_guard<std::mutex> g(shared_.lock);
         shared_.core.notify(msg);
@@ -624,6 +638,70 @@ ExtDisplayMachine SeederApp::ext_display_machine(const Snapshot &snap, std::uint
     return m;
 }
 
+namespace {
+constexpr float LANG_WAIT_S = 3.0f;   ///< ennyi ideig várunk a terminál nyelvére, utána angol
+}
+
+void SeederApp::vt_begin(seeder::Lang l) {
+    const PoolImage &p = pools_[l == seeder::Lang::En ? 1 : 0];
+    g_pool.pool = p.data;
+    g_pool.size = p.size;
+    g_pool.tables = &vt::POOL_TABLES[l == seeder::Lang::En ? 1 : 0];
+    g_pool.ready = false;
+    // saját méretezés feltöltés közben (lásd pool_chunk): a 400×400-ra tervezett pool a terminál
+    // maszkjához, a softkey-képek a gomb valódi méretéhez igazodnak
+    vt_->register_object_pool_data_chunk_callback(0, p.size, &pool_chunk, pool_version(l));
+    vt_pool_lang_ = l;
+    vt_initialized_ = true;
+    vt_->initialize(true);
+}
+
+void SeederApp::vt_switch(seeder::Lang l) {
+    // a kapcsolat bontása (a munkaszál leáll, a terminál törli a poolt a memóriájából), új pool, újraindítás
+    vt_->terminate();
+    vt_initialized_ = false;
+    vt_begin(l);
+    ++reconnects_;
+}
+
+void SeederApp::vt_language_step(float dt_s, int ui_lang) {
+    if (!vt_) return;
+    auto &lc = vt_->languageCommandInterface;
+    bool known = true;
+    seeder::Lang want = seeder::Lang::Hu;
+    if (ui_lang == 1) want = seeder::Lang::Hu;
+    else if (ui_lang == 2) want = seeder::Lang::En;
+    else if (lc.get_language_command_timestamp() != 0) {
+        const std::string code = lc.get_language_code();
+        want = (code.size() >= 2 && (code[0] == 'h' || code[0] == 'H') && (code[1] == 'u' || code[1] == 'U'))
+                   ? seeder::Lang::Hu : seeder::Lang::En;
+    } else {
+        known = false;
+    }
+    if (!vt_initialized_) {
+        if (!known) {
+            // automatikus, még nincs nyelv: a megtalált terminált megkérdezzük (PGN kérés), és ha nem
+            // válaszol, LANG_WAIT_S után angol
+            if (!(vt_partner_ && vt_partner_->get_address_valid() && ecu_ && ecu_->get_address_valid())) return;
+            lang_wait_s_ += dt_s;
+            lang_req_s_ += dt_s;
+            if (lang_req_s_ >= 1.0f) {
+                lang_req_s_ = 0.0f;
+                lc.send_request_language_command();
+            }
+            if (lang_wait_s_ < LANG_WAIT_S) return;
+            want = seeder::Lang::En;
+        }
+        seeder::set_lang(want);
+        vt_begin(want);
+        return;
+    }
+    if (known && want != vt_pool_lang_) {
+        seeder::set_lang(want);
+        vt_switch(want);
+    }
+}
+
 void SeederApp::announce() {
     // saját címigénylés (PGN 60928) újraküldése a globális címre: a később induló terminál is lásson
     if (!ecu_ || !ecu_->get_address_valid()) return;
@@ -640,7 +718,7 @@ void SeederApp::watchdog(float dt, int retry_s) {
     const bool vt_found = vt_partner_ && vt_partner_->get_address_valid();
     if (reconnect_req_.exchange(false)) {
         announce();
-        if (vt_) vt_->restart_communication();
+        if (vt_ && vt_initialized_) vt_->restart_communication();
         if (tc_) tc_->restart();
         ++reconnects_;
         vt_down_s_ = vt_found_down_s_ = 0.0f;
@@ -662,7 +740,7 @@ void SeederApp::watchdog(float dt, int retry_s) {
     vt_found_down_s_ = vt_found ? vt_found_down_s_ + dt : 0.0f;
     if (vt_found_down_s_ >= 3.0f * static_cast<float>(retry_s)) {
         vt_found_down_s_ = 0.0f;
-        if (vt_) vt_->restart_communication();
+        if (vt_ && vt_initialized_) vt_->restart_communication();
         ++reconnects_;
     }
 }
@@ -678,6 +756,10 @@ IsobusDiag SeederApp::diag() const {
         d.address = d.address_claimed ? ecu_->get_address() : -1;
     }
     d.vt_found = vt_partner_ && vt_partner_->get_address_valid();
+    d.vt_pool_ready = vt_initialized_;
+    d.vt_pool_lang = seeder::lang_code(vt_pool_lang_);
+    if (vt_ && vt_->languageCommandInterface.get_language_command_timestamp() != 0)
+        d.vt_language = vt_->languageCommandInterface.get_language_code();
     d.tc_found = tc_partner_ && tc_partner_->get_address_valid();
     if (vt_) {
         d.vt_connected = vt_->get_is_connected();

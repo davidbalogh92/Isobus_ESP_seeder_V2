@@ -44,9 +44,23 @@ a pool feltöltését. Javítás: `std::mutex` a `push` köré (a peek / pop egy
   minta) – a `test_queue` (ctest: lockfree_queue_multi_writer) javítás nélkül elbukik.
 * A szálkezelést (VT kliens `initialize(true)`) nem alakítjuk át: a zár az általános javítás.
 
+## Angol nyelv (i18n)
+
+* A forrásban minden szöveg magyar. Kezelőnek szóló szöveg **csak jelölve** kerülhet be: C++-ban `tr("…")`
+  (adatban, pl. táblázatban `TRN("…")`, megjelenítéskor `tr()`), a weben `T('…')` / `TN('…')` (helyőrző:
+  `{0}`), a Windows-programban `L.T("…")` / `L.N("…")`. A VT pool szövegei a generátorban automatikusan fordulnak.
+* Az angol szöveg a `tools/i18n/en_*.py` szótárakba kerül (VT, paraméterek, firmware, web, Windows), utána
+  `python tools/gen_i18n.py` és `python tools/pool/generate_pool.py --preview`. Hiányzó fordítás, eltérő
+  printf / `{0}` helyőrző vagy a VT-n el nem férő angol felirat → a generátor hibával leáll (rövidebb VT-alak:
+  `EN_VT_ONLY`). A `tests/python/test_i18n.py` a tr() nélkül maradt magyar szövegeket is kiszűri.
+* A napló (`web::log`) szándékosan magyar marad.
+* A VT pool két nyelven készül, azonos objektumazonosítókkal (`object_pool.iop`, `object_pool_en.iop`); a
+  méretezési tábla nyelvenként külön (`vt::POOL_TABLES`). A nyelvet a `SeederApp::vt_language_step` választja.
+
 ## Ellenőrzés
 
-* `python tools/gen_params.py` → `tools/pool/generate_pool.py --preview` (paraméter / VT változásnál)
+* `python tools/gen_params.py` → `tools/pool/generate_pool.py --preview` → `tools/gen_i18n.py` (paraméter / VT /
+  szöveg változásnál)
 * `build-host`: `cmake ../host && make -j8 && ctest` (test_core, test_app, test_queue, iop_check, isobus_sim)
 * `python -m unittest discover -s tests/python`
 * VT-pool változásnál a Windows-program mintái: `build-host/web_demo 8099` + `tools/capture_vt_fixtures.py`

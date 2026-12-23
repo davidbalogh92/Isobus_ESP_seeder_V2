@@ -30,7 +30,7 @@ public sealed class TerminalPage : UserControl
         Dock = DockStyle.Fill;
         BackColor = Theme.Bg;
         Controls.Add(_view);
-        _view.SetOverlay("Nincs kapcsolat");
+        _view.SetOverlay(L.T("Nincs kapcsolat"));
         _view.SoftKey += (id, act) => Send("key", id, act);
         _view.ButtonPressed += id =>
         {
@@ -47,7 +47,7 @@ public sealed class TerminalPage : UserControl
         var c = _link.Client;
         if (c == null) return;
         var r = await c.VtEvent(kind, id, act, value);
-        if (!r.Ok && act != 2) _view.SetOverlay("Hiba: " + r.Error);
+        if (!r.Ok && act != 2) _view.SetOverlay(L.T("Hiba: {0}", r.Error));
         _lastVer = 0; // azonnali frissítés
     }
 
@@ -63,7 +63,7 @@ public sealed class TerminalPage : UserControl
         else if (o.Type == VtType.InputList && _view.Pool != null)
         {
             var items = o.Items.Select(i => _view.Pool.Get(i)?.Text ?? "?").ToList();
-            using var d = new ListDialog("Választás", items, (int)sc.Value(o));
+            using var d = new ListDialog(L.T("Választás"), items, (int)sc.Value(o));
             if (d.ShowDialog(FindForm()) == DialogResult.OK && d.Selected >= 0) Send("num", o.Id, 0, (uint)d.Selected);
         }
     }
@@ -74,7 +74,7 @@ public sealed class TerminalPage : UserControl
         var c = _link.Client;
         if (c == null)
         {
-            _view.SetOverlay("Nincs kapcsolat – Rendszer fül: vezérlő címe");
+            _view.SetOverlay(L.T("Nincs kapcsolat – Rendszer fül: vezérlő címe"));
             return;
         }
         _busy = true;
@@ -89,7 +89,7 @@ public sealed class TerminalPage : UserControl
                 _lastVer = sc.Version;
                 _view.SetScreen(sc);
             }
-            _view.SetOverlay(_view.Pool == null ? "Kezelőfelület betöltése…" : "");
+            _view.SetOverlay(_view.Pool == null ? L.T("Kezelőfelület betöltése…") : "");
             if (_view.AlarmShown && _settings.Sound && DateTime.Now - _lastAlarmSound > TimeSpan.FromSeconds(2))
             {
                 _lastAlarmSound = DateTime.Now;
@@ -98,7 +98,7 @@ public sealed class TerminalPage : UserControl
         }
         catch (Exception e)
         {
-            _view.SetOverlay("Nincs kapcsolat: " + Short(e.Message));
+            _view.SetOverlay(L.T("Nincs kapcsolat: {0}", Short(e.Message)));
         }
         finally { _busy = false; }
     }
@@ -116,7 +116,7 @@ public sealed class TerminalPage : UserControl
             if (ver.Length > 0 && File.Exists(file)) data = await File.ReadAllBytesAsync(file);
             else
             {
-                _view.SetOverlay("Kezelőfelület letöltése…");
+                _view.SetOverlay(L.T("Kezelőfelület letöltése…"));
                 data = await c.Pool();
                 try
                 {
@@ -130,7 +130,7 @@ public sealed class TerminalPage : UserControl
         }
         catch (Exception e)
         {
-            _view.SetOverlay("A kezelőfelület nem tölthető be: " + Short(e.Message));
+            _view.SetOverlay(L.T("A kezelőfelület nem tölthető be: {0}", Short(e.Message)));
         }
         finally { _loadingPool = false; }
     }

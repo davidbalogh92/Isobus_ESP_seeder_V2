@@ -1,3 +1,4 @@
+using SeederVT.Core;
 using System.Globalization;
 using SeederVT.Vt;
 
@@ -86,13 +87,14 @@ public sealed class NumberDialog : Form
                 var s = _box.Text.Replace(',', '.');
                 if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
                 {
-                    _info.Text = "Érvénytelen szám";
+                    _info.Text = L.T("Érvénytelen szám");
                     _info.ForeColor = Color.FromArgb(255, 120, 120);
                     return;
                 }
                 if (v < _min - 1e-9 || v > _max + 1e-9)
                 {
-                    _info.Text = $"Tartomány: {_min.ToString("F" + _decimals, CultureInfo.InvariantCulture)} … {_max.ToString("F" + _decimals, CultureInfo.InvariantCulture)}";
+                    _info.Text = L.T("Tartomány: {0} … {1}", _min.ToString("F" + _decimals, CultureInfo.InvariantCulture),
+                                     _max.ToString("F" + _decimals, CultureInfo.InvariantCulture));
                     _info.ForeColor = Color.FromArgb(255, 120, 120);
                     return;
                 }
@@ -111,7 +113,7 @@ public sealed class NumberDialog : Form
     public static uint? Edit(IWin32Window owner, VtObject o, uint raw)
     {
         double Eng(uint r) => ((double)r + o.Offset) * o.Scale;
-        using var d = new NumberDialog("Érték megadása", Eng(raw), Eng(o.Min), Eng(o.Max), o.Decimals);
+        using var d = new NumberDialog(L.T("Érték megadása"), Eng(raw), Eng(o.Min), Eng(o.Max), o.Decimals);
         if (d.ShowDialog(owner) != DialogResult.OK) return null;
         var r = Math.Round(d.Value / (o.Scale == 0 ? 1 : o.Scale)) - o.Offset;
         r = Math.Clamp(r, o.Min, o.Max);

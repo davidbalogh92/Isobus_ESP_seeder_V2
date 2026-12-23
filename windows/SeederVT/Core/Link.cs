@@ -52,7 +52,7 @@ public sealed class Link : IDisposable
         _lastAlarms = 0;
         _lastMsgSeq = -1;
         var token = _cts.Token;
-        Post(() => Event?.Invoke(new LocalEvent(DateTime.Now, "INFO", $"Kapcsolódás: {_client.BaseUrl}")));
+        Post(() => Event?.Invoke(new LocalEvent(DateTime.Now, "INFO", L.T("Kapcsolódás: {0}", _client.BaseUrl))));
         Task.Run(() => Loop(_client, token));
     }
 
@@ -122,7 +122,7 @@ public sealed class Link : IDisposable
         if (!_lastOk)
         {
             Event?.Invoke(new LocalEvent(DateTime.Now, "INFO",
-                $"Kapcsolódva ({st.S("fw")}, {st.S("hw.board")})"));
+                L.T("Kapcsolódva ({0}, {1})", st.S("fw"), st.S("hw.board"))));
             _lastOk = true;
         }
         if (!Connected)
@@ -151,11 +151,11 @@ public sealed class Link : IDisposable
                 {
                     var sev = a.I("sev");
                     Event?.Invoke(new LocalEvent(DateTime.Now, sev == 2 ? "ALARM" : sev == 1 ? "WARN" : "INFO",
-                        "Riasztás: " + a.S("text")));
+                        L.T("Riasztás: {0}", a.S("text"))));
                     if (sev == 2 && a.B("new")) NewAlarm?.Invoke(code, a.S("text"));
                 }
             }
-            if (fell != 0) Event?.Invoke(new LocalEvent(DateTime.Now, "INFO", $"Riasztás megszűnt (maszk 0x{fell:X})"));
+            if (fell != 0) Event?.Invoke(new LocalEvent(DateTime.Now, "INFO", L.T("Riasztás megszűnt (maszk 0x{0:X})", fell)));
         }
         _lastAlarms = alarms;
         var seq = s.D("message_seq");

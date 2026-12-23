@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SeederVT.Core;
 using SeederVT.Vt;
 
 namespace SeederVT;
@@ -13,7 +14,7 @@ internal static class Program
 
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) =>
-            MessageBox.Show(e.Exception.Message, "Vetőgép – hiba", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(e.Exception.Message, L.T("Vetőgép – hiba"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         ApplicationConfiguration.Initialize();
         Application.Run(new MainForm());
         return 0;

@@ -92,22 +92,26 @@ if(SEEDER_WITH_ISOBUS)
   add_executable(test_queue ${ROOT}/tests/host/test_queue.cpp)
   target_link_libraries(test_queue isobus::Utility Threads::Threads)
   add_test(NAME lockfree_queue_multi_writer COMMAND test_queue)
-  target_compile_definitions(test_app PRIVATE SEEDER_POOL_FILE="${ROOT}/generated/object_pool.iop")
+  target_compile_definitions(test_app PRIVATE SEEDER_POOL_FILE="${ROOT}/generated/object_pool.iop"
+                                            SEEDER_POOL_FILE_EN="${ROOT}/generated/object_pool_en.iop")
   add_test(NAME app COMMAND test_app)
 
   # Object pool ellenőrzése az AgIsoStack++ saját VT-szerver parserével
   add_executable(iop_check ${ROOT}/tests/host/iop_check.cpp)
   target_link_libraries(iop_check isobus::Isobus isobus::HardwareIntegration isobus::Utility)
   add_test(NAME object_pool COMMAND iop_check ${ROOT}/generated/object_pool.iop)
+  add_test(NAME object_pool_en COMMAND iop_check ${ROOT}/generated/object_pool_en.iop)
 
   # Teljes ISOBUS-szimuláció virtuális CAN-en: saját ECU + TC szerver + VT szerver-teszt
   add_executable(isobus_sim ${ROOT}/tests/host/isobus_sim.cpp)
   target_link_libraries(isobus_sim seeder_app)
-  add_test(NAME isobus_sim_basic_400 COMMAND isobus_sim ${ROOT}/generated/object_pool.iop 400 120)
-  add_test(NAME isobus_sim_480 COMMAND isobus_sim ${ROOT}/generated/object_pool.iop 480 80)
+  set(_pools ${ROOT}/generated/object_pool.iop ${ROOT}/generated/object_pool_en.iop)
+  # magyar terminál (a végén nyelvváltás németre → angol pool), angol, és nyelvet nem küldő terminál
+  add_test(NAME isobus_sim_basic_400 COMMAND isobus_sim ${_pools} 400 120 80 hu)
+  add_test(NAME isobus_sim_480 COMMAND isobus_sim ${_pools} 480 80 80 en)
   # Müller / Dammann HD12, Touch1200: négyzetes (80×80) virtuális softkey-k; és egy széles-alacsony változat
-  add_test(NAME isobus_sim_hd12_square COMMAND isobus_sim ${ROOT}/generated/object_pool.iop 480 80 80)
-  add_test(NAME isobus_sim_wide_keys COMMAND isobus_sim ${ROOT}/generated/object_pool.iop 600 100 64)
+  add_test(NAME isobus_sim_hd12_square COMMAND isobus_sim ${_pools} 480 80 80 -)
+  add_test(NAME isobus_sim_wide_keys COMMAND isobus_sim ${_pools} 600 100 64 hu)
 endif()
 
 # Webes felület demószerver (opcionális, a cpp-httplib fejlécet letölti)
@@ -122,6 +126,7 @@ if(SEEDER_WITH_ISOBUS AND SEEDER_WEB_DEMO)
   endif()
   add_executable(web_demo ${ROOT}/tests/host/web_demo.cpp)
   target_include_directories(web_demo PRIVATE ${httplib_SOURCE_DIR})
-  target_compile_definitions(web_demo PRIVATE WEB_DIR="${ROOT}/web" POOL_FILE="${ROOT}/generated/object_pool.iop")
+  target_compile_definitions(web_demo PRIVATE WEB_DIR="${ROOT}/web" POOL_FILE="${ROOT}/generated/object_pool.iop"
+                                              POOL_FILE_EN="${ROOT}/generated/object_pool_en.iop")
   target_link_libraries(web_demo seeder_app isobus::Isobus isobus::HardwareIntegration)
 endif()

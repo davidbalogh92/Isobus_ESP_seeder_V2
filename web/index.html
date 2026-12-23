@@ -262,7 +262,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
         <div class="kv"><span>Szükséges vetőmag</span><b id="crSeed">–</b></div>
         <p class="note warn" id="crNote"></p>
         <div class="row" style="margin-top:10px"><button class="btn primary wide" onclick="cmd('crank_save').then(r=>r&&toast('Kg/fordulat elmentve'))">Kg/fordulat mentése az adagolóhoz</button></div>
-        <div class="row" style="margin-top:10px" id="crCopyRow"><button class="btn wide" id="crCopy" onclick="cmd('crank_copy').then(r=>r&&toast('Átmásolva a másik adagolóra'))">Átmásolás a másik adagolóra</button></div>
+        <div class="row" style="margin-top:10px" id="crCopyRow"><button class="btn wide" id="crCopy" onclick="cmd('crank_copy').then(r=>r&&toast(T('Átmásolva a másik adagolóra')))">Átmásolás a másik adagolóra</button></div>
         <p class="note">Mentett érték: <b id="crCur">–</b> kg/ford. Az elektromos hajtás ebből számolja a motorfordulatot, talajhajtásnál a kijelzett kg/ha ebből jön.</p>
       </div>
     </div>
@@ -298,14 +298,14 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
         <div><span class="big" id="scKg">–</span><span class="unit">kg</span></div>
         <div class="kv"><span>Nyers érték</span><b id="scRaw">–</b></div>
         <div class="kv"><span>Állapot</span><b id="scState">–</b></div>
-        <div class="row" style="margin-top:10px"><button class="btn wide" onclick="cmd('scale_tare').then(r=>r&&toast('Tárázva'))">Tárázás (üres vödör)</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn wide" onclick="cmd('scale_tare').then(r=>r&&toast(T('Tárázva')))">Tárázás (üres vödör)</button></div>
         <p class="note" id="scOff">A mérleg ki van kapcsolva (Beállítások → Kiegészítők → Mérleg).</p>
       </div>
       <div class="card">
         <h2>Mérleg kalibrálása</h2>
         <div class="steps note">1. Üres vödörrel tárázz. 2. Tegyél rá ismert súlyt (pl. 10 kg). 3. Írd be és kalibrálj.</div>
         <div class="field"><label>Ismert súly</label><div class="inp"><input id="scRef" type="number" step="0.01" value="10" inputmode="decimal"><span class="u">kg</span></div></div>
-        <div class="row" style="margin-top:8px"><button class="btn primary wide" onclick="cmd('scale_calibrate',+$('scRef').value).then(r=>r&&toast('Mérleg kalibrálva'))">Kalibrálás</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary wide" onclick="cmd('scale_calibrate',+$('scRef').value).then(r=>r&&toast(T('Mérleg kalibrálva')))">Kalibrálás</button></div>
         <p class="note">Méréshatár: <b id="scCap">–</b> kg · tényező: <b id="scFac">–</b> /kg</p>
       </div>
     </div>
@@ -318,7 +318,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
         <div><span class="big" id="tsKg">–</span><span class="unit">kg</span></div>
         <div class="kv"><span>Nyers érték</span><b id="tsRaw">–</b></div>
         <div class="kv"><span>Állapot</span><b id="tsState">–</b></div>
-        <div class="row" style="margin-top:10px"><button class="btn wide" onclick="cmd('tscale_tare').then(r=>r&&toast('Tárázva'))">Tárázás (üres tartály)</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn wide" onclick="cmd('tscale_tare').then(r=>r&&toast(T('Tárázva')))">Tárázás (üres tartály)</button></div>
         <p class="note" id="tsOff">A tartálymérleg ki van kapcsolva (Beállítások → Kiegészítők → Tartálymérleg).</p>
         <p class="note">Csak tájékoztató: a főképernyőn és a külső kijelzőn látszik, nem riaszt. Menet közben erősen szűrt („~”), pontos érték álló gépnél.</p>
       </div>
@@ -326,7 +326,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
         <h2>Tartálymérleg kalibrálása</h2>
         <div class="steps note">1. Üres tartálynál, álló géppel tárázz. 2. Tölts be ismert tömeget (pl. 20 zsák = 500 kg). 3. Várd meg a „stabil” állapotot, írd be a tömeget és kalibrálj.</div>
         <div class="field"><label>Ismert tömeg</label><div class="inp"><input id="tsRef" type="number" step="0.1" value="500" inputmode="decimal"><span class="u">kg</span></div></div>
-        <div class="row" style="margin-top:8px"><button class="btn primary wide" onclick="cmd('tscale_calibrate',+$('tsRef').value).then(r=>r&&toast('Tartálymérleg kalibrálva'))">Kalibrálás</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary wide" onclick="cmd('tscale_calibrate',+$('tsRef').value).then(r=>r&&toast(T('Tartálymérleg kalibrálva')))">Kalibrálás</button></div>
         <p class="note">Tényező: <b id="tsFac">–</b> /kg · nullpont: <b id="tsOffV">–</b> (kézzel: Beállítások → Tartálymérleg)</p>
       </div>
     </div>
@@ -360,7 +360,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
       <div class="kv"><span>Nyomás</span><b class="result" id="prBar">–</b></div>
       <p class="note">Állítsd be a hidraulikát egy ismert nyomásra (pl. a traktor nyomásmérője szerint 50 bar), írd be és kalibrálj. A szorzó a méréshatárt és a jeltartományt korrigálja.</p>
       <div class="field"><label>Ismert nyomás</label><div class="inp"><input id="prRef" type="number" step="0.5" value="50" inputmode="decimal"><span class="u">bar</span></div></div>
-      <div class="row" style="margin-top:8px"><button class="btn primary wide" onclick="cmd('pressure_calibrate',+$('prRef').value).then(r=>r&&toast('Nyomás kalibrálva'))">Kalibrálás</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn primary wide" onclick="cmd('pressure_calibrate',+$('prRef').value).then(r=>r&&toast(T('Nyomás kalibrálva')))">Kalibrálás</button></div>
       <p class="note" id="prOff">A nyomásmérés ki van kapcsolva (Beállítások → Kiegészítők).</p>
     </div>
   </div>
@@ -386,7 +386,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
       <table style="width:100%;margin-top:10px;border-collapse:collapse"><thead><tr><th style="text-align:left" class="muted">Beállítás</th><th style="text-align:right">Javaslat</th><th style="text-align:right" class="muted">Mostani</th></tr></thead>
         <tbody id="tuTab"></tbody></table>
       <div class="row" style="margin-top:10px">
-        <button class="btn primary wide" id="tuAcc" onclick="cmd('motor_tune_accept').then(r=>r&&toast('Beállítások mentve'))">Elfogadás (mentés)</button>
+        <button class="btn primary wide" id="tuAcc" onclick="cmd('motor_tune_accept').then(r=>r&&toast(T('Beállítások mentve')))">Elfogadás (mentés)</button>
         <button class="btn wide" onclick="cmd('motor_tune_discard')">Elvetés</button>
       </div>
       <p class="note warn" id="tuOff">Csak elektromos (motoros) hajtásnál használható.</p>
@@ -450,7 +450,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
       <thead><tr class="muted" style="text-align:right"><th style="text-align:left;font-weight:500"></th><th style="font-weight:500">Napi</th><th style="font-weight:500">Összes</th></tr></thead>
       <tbody id="counters"></tbody>
     </table>
-    <div class="row" style="margin-top:12px"><button class="btn wide" onclick="if(confirm('Napi számláló törlése?'))cmd('reset_day')">Napi számláló törlése</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn wide" onclick="if(confirm(T('Napi számláló törlése?')))cmd('reset_day')">Napi számláló törlése</button></div>
     <p class="note">Az összesítő számláló nem törölhető (a Task Controller dokumentáció is ezt használja).</p>
   </div>
 </section>
@@ -459,7 +459,7 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
 <section class="tab" id="tab-diag">
   <div class="grid g2">
     <div class="card"><h2>ISOBUS</h2><div id="isoInfo"></div>
-      <div class="row" style="margin-top:10px"><button class="btn wide" onclick="if(confirm('ISOBUS újracsatlakozás: bejelentkezés a buszra, a VT és a TC kapcsolat újrakezdése. Folytatod?'))cmd('isobus_reconnect').then(r=>r&&toast('Újracsatlakozás kérve'))">ISOBUS újracsatlakozás</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn wide" onclick="if(confirm(T('ISOBUS újracsatlakozás: bejelentkezés a buszra, a VT és a TC kapcsolat újrakezdése. Folytatod?')))cmd('isobus_reconnect').then(r=>r&&toast(T('Újracsatlakozás kérve')))">ISOBUS újracsatlakozás</button></div>
       <p class="note">Ha a terminál (pl. Müller) nem találja a gépet, mert később indult: ez a gomb újra bejelentkezteti. Tartós megoldás: Beállítások → Rendszer → ISOBUS indulás késleltetése.</p></div>
     <div class="card"><h2>AgOpenGPS / Ethernet</h2><div id="aogInfo"></div></div>
     <div class="card"><h2>WiFi szerviz mód</h2><div id="wifiInfo"></div>
@@ -494,8 +494,8 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
     <div class="card">
       <h2>Karbantartás</h2>
       <div class="row">
-        <button class="btn" onclick="if(confirm('Újraindítod a vezérlőt?'))post('/api/restart',{})">Újraindítás</button>
-        <button class="btn stop" onclick="if(confirm('Minden beállítás visszaáll alapra (a számlálók megmaradnak). Folytatod?'))post('/api/factory',{})">Gyári beállítások</button>
+        <button class="btn" onclick="if(confirm(T('Újraindítod a vezérlőt?')))post('/api/restart',{})">Újraindítás</button>
+        <button class="btn stop" onclick="if(confirm(T('Minden beállítás visszaáll alapra (a számlálók megmaradnak). Folytatod?')))post('/api/factory',{})">Gyári beállítások</button>
       </div>
       <p class="note" id="fwInfo"></p>
     </div>
@@ -525,8 +525,469 @@ table.pins td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;f
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+// ---------------------------------------------------------------- nyelv (magyar / angol)
+// A felület nyelvét a vezérlő adja (/api/state "lang": a terminál nyelve vagy a „Nyelv” beállítás szerint).
+// A forrásban minden szöveg magyar: a HTML statikus szövegeit applyLang() cseréli, a JS-ben T('…') fordít
+// ({0}, {1} … helyőrzőkkel). Az angol szótárat a tools/gen_i18n.py generálja (tools/i18n/en_web.py).
+/*I18N-EN*/
+const I18N_EN = {
+  " (következő {0} perc múlva)": " (next in {0} min)",
+  " (ok {0})": " (reason {0})",
+  " (tartalék)": " (fallback)",
+  " A gépre szerelt gomb 2 s nyomásra nulláz.": " The button on the machine resets after a 2 s press.",
+  " A gépre szerelt gomb ugyanígy működik.": " The button on the machine works the same way.",
+  " ford/s": " rev/s",
+  " · eldobott tüske: {0} / {1}": " · rejected glitches: {0} / {1}",
+  " · ok: ": " · reason: ",
+  " · tekerd a nullpontig (első jel)": " · turn to the zero point (first pulse)",
+  " · ÁRAMKORLÁT": " · CURRENT LIMIT",
+  " – KÉZI adagolás": " – MANUAL rate",
+  "# fordulat_10;85": "# turns_10;85",
+  "# gép;név": "# machine;name",
+  "(kézzel: Beállítások → Tartálymérleg)": "(by hand: Settings → Tank scale)",
+  "(tájékoztató)": "(for information)",
+  "(tájékoztató, a kijuttatott mennyiségből)": "(for information, from the applied amount)",
+  "+ Hozzáadás": "+ Add",
+  "+ Mérlegről (": "+ From scale (",
+  "+ Tankolás": "+ Refill",
+  "+ fordulat ": "+ speed ",
+  ", és a tartályban legyen vetőmag (terhelés alatt pontos). Az eredményt elfogadás után a beállításokba írja, utána a Beállítások → Adagolóhajtás oldalon kézzel tovább állítható.": ", and have seed in the tank (accurate under load). After you accept it, the result is written to the settings and can then be adjusted by hand on Settings → Meter drive.",
+  "/ 85 fordulat": "/ 85 turns",
+  "/ {0} fordulat": "/ {0} turns",
+  "/kg · nullpont:": "/kg · zero:",
+  "1 – 1. adagoló": "1 – meter 1",
+  "1. Jelölj ki egy pontosan lemért szakaszt (alapból 100 m), állj az elejére. 2. Indítsd a mérést és haladj végig. 3. A végén állítsd le; az impulzusszám kézzel javítható, majd mentsd. Kézi megadás: Beállítások → Sebesség → Imp/100 m.": "1. Mark out an accurately measured distance (100 m by default) and stop at its start. 2. Start the measurement and drive through. 3. Stop at the end; the pulse count can be corrected by hand, then save. Manual entry: Settings → Speed → Imp/100 m.",
+  "1. adagoló": "Meter 1",
+  "1. tartály": "Tank 1",
+  "1. Üres tartálynál, álló géppel tárázz. 2. Tölts be ismert tömeget (pl. 20 zsák = 500 kg). 3. Várd meg a „stabil” állapotot, írd be a tömeget és kalibrálj.": "1. Tare with the tank empty and the machine stopped. 2. Load a known mass (e.g. 20 bags = 500 kg). 3. Wait for the “stable” state, enter the mass and calibrate.",
+  "1. Üres vödörrel tárázz. 2. Tegyél rá ismert súlyt (pl. 10 kg). 3. Írd be és kalibrálj.": "1. Tare with the empty bucket. 2. Put on a known weight (e.g. 10 kg). 3. Enter it and calibrate.",
+  "2 – 2. adagoló": "2 – meter 2",
+  "2. adagoló": "Meter 2",
+  "2. tartály": "Tank 2",
+  "42,5 (1/20 ha)": "42.5 (1/20 ha)",
+  "500 kbit/s (gyári)": "500 kbit/s (factory)",
+  "A Keya hajtás nincs kiválasztva – az adatok csak tájékoztató jellegűek.": "The Keya drive is not selected – the data are for information only.",
+  "A WiFi alapból KI van kapcsolva; bekapcsolható a VT menüjéből (WiFi gomb), a külső kijelzőről, innen (Etherneten át), vagy vészmegoldásként a leforgató gomb (IN8) bekapcsoláskori 3 s-os nyomva tartásával. A beállított tétlenségi idő után magától kikapcsol (Beállítások → Rendszer); kliens csatlakozása vagy frissítés alatt nem. Aktív munkakapcsolónál nem kapcsolható be, és ha a gépet leengeded, lekapcsol.": "WiFi is OFF by default; it can be switched on from the VT menu (WiFi key), from the external display, from here (over Ethernet), or as an emergency measure by holding the calibration button (IN8) for 3 s at power-up. It switches off by itself after the set idle time (Settings → System); not while a client is connected or during an update. It cannot be switched on while the work switch is active, and it switches off when you lower the machine.",
+  "A beállítások nem tölthetők be.": "The settings cannot be loaded.",
+  "A gyári motor 500 kbit/s-on beszél; a beállítás idejére a vezérlő átvált erre a sebességre, ami a traktor ISOBUS-át megzavarná, és közben a terminál is elveszíti a kapcsolatot. A vezérlő megkeresi a motort, beírja az új címet és a 250 kbit/s sebességet, elmenti, majd visszavált 250 kbit/s-ra. Ezután": "The factory motor talks at 500 kbit/s; during setup the controller switches to this speed, which would disturb the tractor ISOBUS, and the terminal loses the connection meanwhile. The controller finds the motor, writes the new address and the 250 kbit/s speed, saves them and switches back to 250 kbit/s. Then",
+  "A motorok az ISOBUS-szal közös CAN-vezetéken, 250 kbit/s-on, saját címen (node ID) dolgoznak. A hajtás a Beállítások → Hajtás, motor → Hajtás → Adagolók hajtása =": "The motors work on the CAN line shared with ISOBUS, at 250 kbit/s, on their own address (node ID). The drive is enabled with Settings → Drive, motor → Drive → Meter drive =",
+  "A mérleg ki van kapcsolva (Beállítások → Kiegészítők → Mérleg).": "The scale is disabled (Settings → Accessories → Scale).",
+  "A módosítás azonnal érvényes és 2 másodperc múlva tartósan mentődik. A kikapcsolt kiegészítők beállításai rejtve vannak. A Wi-Fi jelszó újraindítás után él.": "Changes apply immediately and are saved permanently after 2 seconds. Settings of disabled accessories are hidden. The Wi-Fi password takes effect after a restart.",
+  "A napló nem érhető el": "The log is not available",
+  "A nyomásmérés ki van kapcsolva (Beállítások → Kiegészítők).": "Pressure measurement is disabled (Settings → Accessories).",
+  "A panel lábkiosztása itt nem érhető el (demó).": "The board pin-out is not available here (demo).",
+  "A tartálymérleg ki van kapcsolva (Beállítások → Kiegészítők → Tartálymérleg).": "The tank scale is disabled (Settings → Accessories → Tank scale).",
+  "AOG kapcsolódva": "AOG connected",
+  "AOG nincs": "No AOG",
+  "AUTOMATA adagolás": "AUTOMATIC rate",
+  "Adagoló": "Meter",
+  "Adagoló jeladók": "Meter sensors",
+  "Adagolómotor – automatikus beállítás": "Meter motor – automatic tuning",
+  "Add meg a tömeget": "Enter the mass",
+  "Adj meg egy mennyiséget (kg)": "Enter an amount (kg)",
+  "Aktuális érték:": "Current value:",
+  "Amíg nyomod, forog (a célnál sem áll meg – Beállítások → Adagolás).": "Turns while held (does not stop at the target either – Settings → Rate).",
+  "Amíg nyomod, forog; elengedve megáll, a számláló megmarad. A célfordulatnál magától megáll.": "Turns while held; stops when released, the counter is kept. Stops by itself at the target.",
+  "Automata": "Automatic",
+  "Automata szakaszolás": "Automatic section control",
+  "Automata szakaszolás ({0}): ": "Automatic sections ({0}): ",
+  "Az összesítő számláló nem törölhető (a Task Controller dokumentáció is ezt használja).": "The total counter cannot be reset (the Task Controller documentation uses it too).",
+  "BE": "ON",
+  "Bekötés": "Wiring",
+  "Bekötés, megjegyzés": "Wiring, note",
+  "Bemenetek / kimenetek": "Inputs / outputs",
+  "Beszorulás – visszafordítás próba": "Jam – reverse test",
+  "Betöltés…": "Loading…",
+  "Beállít": "Set",
+  "Beállított mérték": "Set angle",
+  "Beállítás": "Settings",
+  "Beállítás indítása": "Start setup",
+  "Beállítási táblázat": "Setting chart",
+  "Beállítások": "Settings",
+  "Beállítások mentve": "Settings saved",
+  "Beállítások mentése / visszatöltése": "Save / restore settings",
+  "Beépített Accord táblázat": "Built-in Accord chart",
+  "Buszhibák": "Bus errors",
+  "Csak PWM (egy irány)": "PWM only (one direction)",
+  "Csak a vezérlő és egy motor van a CAN-vezetéken? A beállítás idejére a terminál elveszíti a kapcsolatot.": "Are only the controller and one motor on the CAN line? The terminal loses the connection during setup.",
+  "Csak asztalon, úgy, hogy a CAN-vezetéken kizárólag a vezérlő és EGY motor van!": "Only on the bench, with nothing but the controller and ONE motor on the CAN line!",
+  "Csak az": "Only the",
+  "Csak az AgOpenGPS kapcsolatra vonatkozik": "Only applies to the AgOpenGPS connection",
+  "Csak az ISOBUS terminálos / Task Controlleres működésre vonatkozik": "Only applies to operation with an ISOBUS terminal / Task Controller",
+  "Csak az OTA.bin tölthető fel": "Only the OTA.bin can be uploaded",
+  "Csak elektromos (motoros) hajtásnál használható.": "Only available with electric (motor) drive.",
+  "Csak tájékoztató: a főképernyőn és a külső kijelzőn látszik, nem riaszt. Menet közben erősen szűrt („~”), pontos érték álló gépnél.": "For information only: shown on the main screen and the external display, no alarm. Heavily filtered while moving (“~”), accurate when stopped.",
+  "Csatlakozott kliensek": "Connected clients",
+  "Csomagok": "Packets",
+  "Csúszás (kerék – GPS)": "Slip (wheel – GPS)",
+  "Csőfeltöltés": "Pre-fill",
+  "Csőfeltöltés… {0} s": "Pre-filling… {0} s",
+  "Cél (adagoló)": "Target (meter)",
+  "Címfoglalás": "Address claim",
+  "DDOP feltöltések": "DDOP uploads",
+  "Diagnosztika": "Diagnostics",
+  "Elektromos – Keya CAN-motor": "Electric – Keya CAN motor",
+  "Elfogadás (mentés)": "Accept (save)",
+  "Elvetés": "Discard",
+  "Engedélyezve": "Enabled",
+  "Engedélyezve · cél elérve": "Enabled · target reached",
+  "Eredmény": "Result",
+  "Eseménynapló": "Event log",
+  "Exportálás (JSON)": "Export (JSON)",
+  "FENT": "UP",
+  "Feltöltés": "Pre-fill",
+  "Feltöltés leállítása": "Stop pre-fill",
+  "Feltöltés…": "Upload…",
+  "Feltöltés… ne kapcsold ki a tápot.": "Uploading… do not switch off the power.",
+  "Feltöltöd: {0} ({1} kB)? Utána újraindul.": "Upload: {0} ({1} kB)? It restarts afterwards.",
+  "Festés (PGN 234)": "Painting (PGN 234)",
+  "Firmware frissítés (OTA)": "Firmware update (OTA)",
+  "Fogadott": "Received",
+  "Fordulat": "Turns",
+  "Fordulat (nyers)": "Speed (raw)",
+  "Fordulat 100% PWM-nél": "Speed at 100% PWM",
+  "Funkció": "Function",
+  "GPS / ISOBUS referencia": "GPS / ISOBUS reference",
+  "GPS sebesség (PGN 254)": "GPS speed (PGN 254)",
+  "Gombok (STOP / START)": "Buttons (STOP / START)",
+  "Gyári beállítások": "Factory settings",
+  "Gép FENT": "Machine UP",
+  "Gép LENT": "Machine DOWN",
+  "Gépprofil (saját beállítási táblázat)": "Machine profile (own setting chart)",
+  "Gépprofil betöltve: {0} ({1} növény)": "Machine profile loaded: {0} ({1} crops)",
+  "Ha a géped más táblázat szerint megy, töltsd le a jelenlegit, írd át Excelben, és töltsd vissza. Formátum (CSV, pontosvessző):": "If your machine uses a different chart, download the current one, edit it in Excel and upload it again. Format (CSV, semicolon):",
+  "Ha a terminál (pl. Müller) nem találja a gépet, mert később indult: ez a gomb újra bejelentkezteti. Tartós megoldás: Beállítások → Rendszer → ISOBUS indulás késleltetése.": "If the terminal (e.g. Müller) does not find the machine because it started later, this button makes it join again. Permanent fix: Settings → System → ISOBUS start delay.",
+  "Ha nem fér egy vödörbe: engedd el a gombot (vagy állj meg a tekeréssel), mérd le, ürítsd, és folytasd. A részméréseket összeadja, a kg/fordulatot a ténylegesen megszámolt fordulatból számolja.": "If it does not fit into one bucket: release the button (or stop turning), weigh, empty and continue. The partial weighings are added up; kg/revolution is calculated from the turns actually counted.",
+  "Haladás": "Progress",
+  "Hang: BE": "Sound: ON",
+  "Hang: KI": "Sound: OFF",
+  "Hangjelző": "Buzzer",
+  "Hardver": "Hardware",
+  "Használt forrás": "Source used",
+  "Hello / keresés": "Hello / scan",
+  "Hiba": "Error",
+  "Hiba: HTTP {0}": "Error: HTTP {0}",
+  "Hiba: {0}": "Error: {0}",
+  "Hibák": "Faults",
+  "Hidraulika: NYOMJELZŐ": "Hydraulics: MARKER",
+  "Hidraulika: szétnyitás": "Hydraulics: unfold",
+  "Hátralévő idő": "Time left",
+  "Hűtő irányváltó relé": "Cooler reversing relay",
+  "Hűtő kimenet": "Cooler outlet",
+  "Hűtőventilátor": "Cooling fan",
+  "I/O bővítő": "I/O expander",
+  "IP-cím": "IP address",
+  "ISOBUS vezérlő": "ISOBUS controller",
+  "ISOBUS újracsatlakozás": "ISOBUS reconnect",
+  "ISOBUS újracsatlakozás: bejelentkezés a buszra, a VT és a TC kapcsolat újrakezdése. Folytatod?": "ISOBUS reconnect: join the bus again and restart the VT and TC connections. Continue?",
+  "Importálva: {0} beállítás": "Imported: {0} settings",
+  "Importálás": "Import",
+  "Importálás: válaszd ki a korábban exportált fájlt.": "Import: choose a previously exported file.",
+  "Indulás": "Start-up",
+  "Indulási / megállási PWM": "Start / stop PWM",
+  "Indításra kész": "Ready to start",
+  "Ismert nyomás": "Known pressure",
+  "Ismert súly": "Known mass",
+  "Ismert tömeg": "Known mass",
+  "Ismételt bejelentkezés / újracsatlakozás": "Repeated join / reconnects",
+  "Javaslat": "Proposed",
+  "Jel": "Signal",
+  "Jelenlegi cím": "Current address",
+  "Jelenlegi sebesség": "Current speed",
+  "KI": "OFF",
+  "Kalibrálás": "Calibration",
+  "Kapcsolat": "Connection",
+  "Kapcsolati hiba": "Connection error",
+  "Karbantartás": "Maintenance",
+  "Keretek ki / be": "Frames out / in",
+  "Kerékjeladó": "Wheel sensor",
+  "Kerékjeladó – 100 méteres mérés": "Wheel sensor – 100 metre measurement",
+  "Keya CAN-motor": "Keya CAN motor",
+  "Keya CAN-motorok": "Keya CAN motors",
+  "Kg / adagolófordulat": "Kg / meter revolution",
+  "Kg/fordulat mentése az adagolóhoz": "Save kg/revolution to the meter",
+  "Kiegészítők": "Accessories",
+  "Kikapcsolod a WiFi-t? Ha WiFi-n keresztül vagy csatlakozva, a kapcsolat megszakad.": "Switch WiFi off? If you are connected over WiFi, the connection will be lost.",
+  "Kikapcsolva": "Disabled",
+  "Kuplung kimenet 1 / 2": "Clutch output 1 / 2",
+  "KÉZI": "MANUAL",
+  "KÉZI (fordulat)": "MANUAL (speed)",
+  "Kész": "Done",
+  "Kézi mód": "Manual mode",
+  "Kézi: {0}% fordulat": "Manual: {0}% speed",
+  "Kívánt mennyiség": "Target rate",
+  "Közös tartály": "Shared tank",
+  "Küldött": "Sent",
+  "Külső kijelző": "External display",
+  "LENT": "DOWN",
+  "Lecseréled a beállítási táblázatot erre: {0}?": "Replace the setting chart with: {0}?",
+  "Leforgatás": "Calibration",
+  "Leforgatási segéd (Accord térfogatos adagoló)": "Calibration assistant (Accord volumetric meter)",
+  "Leforgatási skála (0 = táblázati)": "Calibration setting (0 = from chart)",
+  "Leforgató gomb (IN8)": "Calibration button (IN8)",
+  "Leghosszabb szünet / kiesés": "Longest gap / outages",
+  "Lenyomatási nyomás": "Downforce pressure",
+  "Lenyomatási nyomás – egypontos kalibrálás": "Downforce pressure – single-point calibration",
+  "Letöltés": "Download",
+  "Letöltés (CSV)": "Download (CSV)",
+  "Leállítva – ellenőrizd és mentsd": "Stopped – check and save",
+  "Leállítás": "Stop",
+  "Láb / csatlakozó": "Pin / connector",
+  "Lábkiosztás –": "Pin-out –",
+  "Lámpa 1": "Lamp 1",
+  "Lámpa 1 / 2": "Lamp 1 / 2",
+  "Lámpa 2": "Lamp 2",
+  "Lámpa {0}: {1}": "Lamp {0}: {1}",
+  "Megtett út": "Distance",
+  "Mentett érték:": "Saved value:",
+  "Mentés": "Save",
+  "Mentések": "Saves",
+  "Mind törlése": "Delete all",
+  "Minden bemenet aktív alacsony (a jel / érintkező GND felé zár). A relék alapállapota KI, a vezérlő csak az első vezérlési ciklus után kapcsol.": "All inputs are active low (the signal / contact closes to GND). The relays are OFF by default; the controller only switches after the first control cycle.",
+  "Minden beállítás visszaáll alapra (a számlálók megmaradnak). Folytatod?": "All settings return to default (the counters are kept). Continue?",
+  "Minden részmérés törlése?": "Delete all partial weighings?",
+  "Mostani": "Current",
+  "Motor előkészítése (beállító mód)": "Motor preparation (setup mode)",
+  "Motoros hajtás": "Motor drive",
+  "Munka": "Work",
+  "Munka közben: beszorult / sikeres": "While working: jammed / recovered",
+  "Munkahelyzet": "Working position",
+  "Munkakapcsoló": "Work switch",
+  "Munkakapcsoló aktív": "Work switch active",
+  "Mégse": "Cancel",
+  "Mérleg": "Scale",
+  "Mérleg (HX711 + vödör)": "Scale (HX711 + bucket)",
+  "Mérleg kalibrálva": "Scale calibrated",
+  "Mérleg kalibrálása": "Scale calibration",
+  "Mérlegelés és eredmény": "Weighing and result",
+  "Mért kijuttatás a próbaskálán": "Measured rate at the test setting",
+  "Mért pontok (PWM → 1/min)": "Measured points (PWM → 1/min)",
+  "Mért távolság": "Distance driven",
+  "Mérés folyamatban…": "Measuring…",
+  "Mérés indítása": "Start measurement",
+  "Méréshatár:": "Range:",
+  "NYOMD – FORGAT": "HOLD – TURNS",
+  "Napi": "Daily",
+  "Napi számláló törlése": "Reset daily counter",
+  "Napi számláló törlése?": "Reset the daily counter?",
+  "Nem indítható": "Cannot be started",
+  "Nincs AgOpenGPS": "No AgOpenGPS",
+  "Nincs TC": "No TC",
+  "Nincs bekapcsolt kiegészítő (Beállítások → Kiegészítők).": "No accessory enabled (Settings → Accessories).",
+  "Nincs kapcsolat": "No connection",
+  "Nincs munkakapcsoló": "No work switch",
+  "Nincs sebességjel": "No speed signal",
+  "Nyers érték": "Raw value",
+  "Nyomás": "Pressure",
+  "Nyomás kalibrálva": "Pressure calibrated",
+  "Nyugtázás": "Acknowledge",
+  "Növény": "Crop",
+  "Olajtartály": "Oil tank",
+  "PWM most / fordulat": "PWM now / speed",
+  "Panel": "Board",
+  "Próba indítása": "Start test",
+  "Reakcióidő · linearitás": "Response time · linearity",
+  "Rendszer": "System",
+  "Riasztás": "Alarm",
+  "Részmérés": "Partial weighing",
+  "START – indulhatsz! ({0} s)": "START – go ahead! ({0} s)",
+  "SZIMULÁCIÓ": "SIMULATION",
+  "Sebesség": "Speed",
+  "Skála": "Setting",
+  "Szabad memória": "Free memory",
+  "Szabályzási állandó": "Control gain",
+  "Szakaszok (PGN 239)": "Sections (PGN 239)",
+  "Számlálók": "Counters",
+  "Számolt impulzus": "Pulses counted",
+  "Szükséges vetőmag": "Seed required",
+  "TC felismerve": "TC found",
+  "TC kapcsolat": "TC connection",
+  "TC kapcsolódva": "TC connected",
+  "TC ki": "TC off",
+  "TC nincs": "No TC",
+  "TC térkép": "TC map",
+  "Talajhajtás: a vetést a munkakapcsoló (gép lent) és a haladás indítja, a dózist a váltó adja – menet közben nem állítható.": "Ground drive: seeding is started by the work switch (machine down) and moving; the rate is set by the gearbox – it cannot be changed while driving.",
+  "Talajhajtás: tekerd kézzel; 1 imp/ford jeladónál előbb az első jelig (nullpont), utána számol. 42,5-nél a 42. után a felet kézzel tedd rá.": "Ground drive: turn by hand; with a 1 imp/rev sensor first up to the first pulse (zero point), then it counts. For 42.5 add the half by hand after 42.",
+  "Tartály": "Tank",
+  "Tartály kapcsolók": "Tank switches",
+  "Tartálymérleg": "Tank scale",
+  "Tartálymérleg (NAU7802, I2C)": "Tank scale (NAU7802, I2C)",
+  "Tartálymérleg kalibrálva": "Tank scale calibrated",
+  "Tartálymérleg kalibrálása": "Tank scale calibration",
+  "Tartálytöltet": "Tank content",
+  "Terelőszelep": "Change-over valve",
+  "Terhelési mutató (100 = szokásos)": "Load indicator (100 = usual)",
+  "Terület": "Area",
+  "További (csak weben)": "More (web only)",
+  "Turbina": "Fan",
+  "TÚLTERHELÉS": "OVERLOAD",
+  "Táblázat": "Chart",
+  "Táblázati beállítás": "Chart setting",
+  "Tárázva": "Tared",
+  "Tárázás (üres tartály)": "Tare (empty tank)",
+  "Tárázás (üres vödör)": "Tare (empty bucket)",
+  "Tényező:": "Factor:",
+  "Utolsó PGN": "Last PGN",
+  "Utolsó kapcsolás": "Last switching",
+  "Utolsó nyugta": "Last ack",
+  "Utolsó: időtartam · PWM": "Last: duration · PWM",
+  "Utolsó: mért visszafordulás": "Last: measured reverse",
+  "VETÉS": "SEEDING",
+  "VETÉS: BE": "SEEDING: ON",
+  "VETÉS: KI": "SEEDING: OFF",
+  "VT felismerve": "VT found",
+  "VT kapcsolat / pool": "VT connection / pool",
+  "VT kapcsolódva": "VT connected",
+  "VT méret": "VT size",
+  "VT nincs": "No VT",
+  "VT nyelve / pool nyelve": "VT language / pool language",
+  "VT oldal": "VT page",
+  "VT parancsok": "VT commands",
+  "VT verzió / gombok": "VT version / keys",
+  "VT{0} · {1} fizikai, {2} virtuális": "VT{0} · {1} physical, {2} virtual",
+  "Ventilátor": "Fan",
+  "Ventilátor: {0}": "Fan: {0}",
+  "Vetendő terület": "Area to seed",
+  "Vetés": "Seeding",
+  "Vetési idő": "Seeding time",
+  "Vetőgép": "Seed drill",
+  "Vetőgép vezérlő": "Seed drill controller",
+  "Visszafordítás": "Reverse",
+  "Visszafordításhoz irányváltós bekötés kell (PWM + DIR vagy IBT-2), elektromos hajtással.": "Reversing needs reversible wiring (PWM + DIR or IBT-2) with electric drive.",
+  "Visszafúvás": "Purge",
+  "Visszaállítod a beépített Accord táblázatot?": "Restore the built-in Accord chart?",
+  "Válassz OTA .bin fájlt": "Choose an OTA .bin file",
+  "Válassz fájlt": "Choose a file",
+  "Várható tömeg": "Expected mass",
+  "WiFi bekapcsolása": "Switch WiFi on",
+  "WiFi kikapcsolása": "Switch WiFi off",
+  "WiFi szerviz mód": "WiFi service mode",
+  "WiFi szerviz mód BE": "WiFi service mode ON",
+  "WiFi szerviz mód KI": "WiFi service mode OFF",
+  "a buszon, nincs szívverés": "on the bus, no heartbeat",
+  "alacsony fesz.": "undervoltage",
+  "bekapcsolva": "enabled",
+  "beállított": "set",
+  "cél {0}": "target {0}",
+  "cím {0}": "address {0}",
+  "elindult": "started",
+  "foglalt": "busy",
+  "frissítés (OTA) fut": "update (OTA) running",
+  "fájl! A FULL_0x0.bin csak USB-s első telepítéshez való. Frissítés előtt kapcsold KI a vetést.": "file! The FULL_0x0.bin is only for the first installation over USB. Switch seeding OFF before updating.",
+  "hajt": "driving",
+  "hiba": "fault",
+  "hibás adat": "bad data",
+  "igen": "yes",
+  "imp/100 m · Sebességforrás:": "imp/100 m · Speed source:",
+  "ismeretlen – keresés": "unknown – search",
+  "jeladó": "encoder",
+  "kapcsold ki-be a motor tápját": "power-cycle the motor",
+  "kapcsolódva": "connected",
+  "kg · tényező:": "kg · factor:",
+  "kg/ford. Az elektromos hajtás ebből számolja a motorfordulatot, talajhajtásnál a kijelzett kg/ha ebből jön.": "kg/rev. Electric drive calculates the motor speed from it; with ground drive the displayed kg/ha comes from it.",
+  "kikapcsolva": "disabled",
+  "kliens csatlakozva": "client connected",
+  "kuplung hajt": "clutch driving",
+  "kuplung old": "clutch released",
+  "kábel OK": "cable OK",
+  "késleltetve, még {0} s": "delayed, {0} s left",
+  "kész": "ready",
+  "lekapcsolva": "switched off",
+  "menet közben, szűrt": "moving, filtered",
+  "még nem nyugodt": "not settled yet",
+  "nem": "no",
+  "nem fut": "not running",
+  "nem küldött": "not sent",
+  "nincs": "none",
+  "nincs a buszon": "not on the bus",
+  "nincs a panelen": "not on this board",
+  "nincs adat": "no data",
+  "nincs forgalom": "no traffic",
+  "nincs jel": "no signal",
+  "nincs jel (HX711)": "no signal (HX711)",
+  "nincs jel (NAU7802)": "no signal (NAU7802)",
+  "nincs kábel": "no cable",
+  "nincs válasz": "no response",
+  "nincs érzékelő": "no sensor",
+  "nyitott": "open",
+  "növény;változat;beállítás;skála;kg/ha": "crop;variant;setup;scale;kg/ha",
+  "rendben": "OK",
+  "sorok a profil nevét és a leforgatási fordulatot (1/10 ha) adják meg – feltöltéskor ez a fordulat beállításra kerül.": "lines give the profile name and the calibration turns (1/10 ha) – the turns are applied on upload.",
+  "stabil": "stable",
+  "tiltva": "inhibited",
+  "tégy alá edényt": "put a container under it",
+  "túlfeszültség": "overvoltage",
+  "túláram": "overcurrent",
+  "van mag": "seed present",
+  "visszafordít a beállított szöggel": "reverses by the set angle",
+  "válaszol": "responding",
+  "várakozik": "waiting",
+  "várakozik…": "waiting…",
+  "zárt": "closed",
+  "{0} be ({1} eldobva) · {2} festés ki": "{0} in ({1} rejected) · {2} painting out",
+  "{0} beállítás, {1} számláló": "{0} settings, {1} counters",
+  "{0} bájt": "{0} bytes",
+  "{0} db": "{0} pcs",
+  "{0} keret ({1} sikertelen), {2} képesség, {3} nyugta": "{0} frames ({1} failed), {2} capabilities, {3} acks",
+  "{0} keret ({1} szívverés, {2} parancs, {3} hibás)": "{0} frames ({1} heartbeat, {2} command, {3} bad)",
+  "{0} kg ({1} db)": "{0} kg ({1} pcs)",
+  "{0} küldve, {1} sikertelen": "{0} sent, {1} failed",
+  "{0} perc": "{0} min",
+  "{0} perc (időkorlát {1} perc)": "{0} min (timeout {1} min)",
+  "{0} – {1} s (leállítás)": "{0} – {1} s (stop)",
+  "{0}. adagoló": "Meter {0}",
+  "{0}. adagoló adatai → {1}. adagoló (kg/ford. + előírt)": "Meter {0} data → meter {1} (kg/rev + target)",
+  "{0}. motor": "Motor {0}",
+  "{0}. mérés": "Weighing {0}",
+  "{0}. tartály": "Tank {0}",
+  "· skála → kg/ha. Kiindulási érték: a leforgatás korrigál az adott vetőmagtételre. A kiemelt sor a kívánt mennyiséghez legközelebbi.": "· setting → kg/ha. Starting value: the calibration corrects it for the actual seed lot. The highlighted row is the closest to the target rate.",
+  "Állapot": "State",
+  "Állítsd be a hidraulikát egy ismert nyomásra (pl. a traktor nyomásmérője szerint 50 bar), írd be és kalibrálj. A szorzó a méréshatárt és a jeltartományt korrigálja.": "Set the hydraulics to a known pressure (e.g. 50 bar on the tractor gauge), enter it and calibrate. The factor corrects the range and the signal span.",
+  "Álló gépnél, vetés KI állapotban. A vezérlő lassan felfuttatja a motort (indulási PWM), visszaveszi (megállási PWM), majd 25 / 50 / 75 / 100% PWM-en méri a fordulatot (kb. 30 s). A henger forog:": "With the machine stopped and seeding OFF. The controller slowly ramps the motor up (start PWM), back down (stop PWM), then measures the speed at 25 / 50 / 75 / 100% PWM (about 30 s). The roller turns:",
+  "Álló gépnél, vetés KI. A vezérlő egy teljes ciklust futtat: előre forgat (1 s) → megáll →": "Machine stopped, seeding OFF. The controller runs a full cycle: turns forward (1 s) → stops →",
+  "Áram · tápfeszültség": "Current · supply voltage",
+  "Átmásolva a másik adagolóra": "Copied to the other meter",
+  "Átmásolás a másik adagolóra": "Copy to the other meter",
+  "Összes": "Total",
+  "Összesen": "Total",
+  "Új cím": "New address",
+  "Új leforgatás (nullázás)": "New calibration (reset)",
+  "Új skálaérték": "New setting",
+  "Újracsatlakozás kérve": "Reconnect requested",
+  "Újraindítod a vezérlőt?": "Restart the controller?",
+  "Újraindítás": "Restart",
+  "ÜRES": "EMPTY",
+  "Üres": "Empty",
+  "Üzemidő": "Uptime",
+  "áll": "stopped",
+  "él (szívverés)": "alive (heartbeat)",
+  "értékkel kapcsol be, a címek a Keya CAN-motor oldalon állíthatók.": "; the addresses are set on the Keya CAN motor page.",
+  "és": "and",
+  "óra": "h",
+  "önteszt": "self-test",
+  "– a vezérlő 30 másodpercig várja az új címen.": "– the controller waits for it on the new address for 30 seconds.",
+  "– soronként egy táblázatpont, a skála és a kg/ha változatonként növekedjen. Egy növénynek legfeljebb 3 változata lehet (pl. normál / mikro hajtás, cserebetét, adagolókerék); a segéd a legfinomabbat választja, amelyikbe a kívánt mennyiség belefér. Legfeljebb 16 növény, változatonként 2–24 pont. A": "– one chart point per line; scale and kg/ha must increase within a variant. A crop can have at most 3 variants (e.g. normal / micro drive, insert, metering wheel); the assistant picks the finest one the target rate fits into. At most 16 crops, 2–24 points per variant. The",
+  "→ megáll → újra előre. Kiírja a ténylegesen mért visszafordulást. A mérték, a próbák száma és a felismerés a Beállítások → Motorvezérlő oldalon állítható. Munka közben beszorulásnál ugyanez történik magától (ha a visszafordítás be van kapcsolva); különben a motor megáll és riaszt.": "→ stops → forward again. It shows the reverse actually measured. The angle, the number of attempts and the detection are set on Settings → Motor driver. While working the same happens by itself when jammed (if reversing is enabled); otherwise the motor stops and raises an alarm.",
+  "− fordulat ": "− speed "
+};
+/*/I18N-EN*/
+let LANG='hu';
+const TN=s=>s;   // csak jelölés a szótár-generátornak (a szöveg később T()-n megy át)
+function T(s,...a){const r=(LANG==='en'&&I18N_EN[s])||s;return a.length?r.replace(/\{(\d+)\}/g,(m,i)=>a[+i]??''):r}
+const STATIC_TEXT=[],STATIC_ATTR=[];
+(function collectStatic(){   // a HTML statikus szövegei (a renderelés előtt, egyszer)
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  for(let n=w.nextNode();n;n=w.nextNode())if(n.nodeValue.trim())STATIC_TEXT.push([n,n.nodeValue]);
+  document.querySelectorAll('[title],[placeholder]').forEach(e=>['title','placeholder'].forEach(a=>{if(e.hasAttribute(a))STATIC_ATTR.push([e,a,e.getAttribute(a)])}));
+  STATIC_TEXT.push([null,document.title])})();
+function applyLang(l){
+  if(l===LANG)return false;LANG=l;document.documentElement.lang=l;
+  for(const [n,o] of STATIC_TEXT){const k=o.replace(/\s+/g,' ').trim(),t=T(k);
+    const v=t===k?o:o.match(/^\s*/)[0]+t+o.match(/\s*$/)[0];if(n)n.nodeValue=v;else document.title=v}
+  for(const [e,a,o] of STATIC_ATTR)e.setAttribute(a,T(o.trim()));
+  return true}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(v,d=0)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('hu-HU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(v,d=0)=>v==null||isNaN(v)?'–':Number(v).toLocaleString(LANG==='en'?'en-GB':'hu-HU',{minimumFractionDigits:d,maximumFractionDigits:d});
 const show=(el,on)=>(typeof el==='string'?$(el):el).classList.toggle('hide',!on);
 let S=null,CFG={},SCHEMA=null,CROPS=null,activeTab='work',calPage='crank',busy=false,lastMsg=0,msgTimer=0;
 
@@ -534,15 +995,15 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 async function post(u,body){
   try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const j=await r.json().catch(()=>({ok:r.ok}));if(!r.ok||j.ok===false){toast(j.error||('Hiba: HTTP '+r.status));return null}return j}
-  catch(e){toast('Kapcsolati hiba');return null}}
-async function tankCmd(i,op){const v=parseFloat($('tankIn'+i).value);if(!(v>=0)){toast('Adj meg egy mennyiséget (kg)');return}
+    const j=await r.json().catch(()=>({ok:r.ok}));if(!r.ok||j.ok===false){toast(j.error||T('Hiba: HTTP {0}',r.status));return null}return j}
+  catch(e){toast(T('Kapcsolati hiba'));return null}}
+async function tankCmd(i,op){const v=parseFloat($('tankIn'+i).value);if(!(v>=0)){toast(T('Adj meg egy mennyiséget (kg)'));return}
   const r=await cmd('tank_'+op+(i+1),v);if(r)$('tankIn'+i).value=''}
 async function wifiToggle(){const on=!(S.wifi&&S.wifi.on);
-  if(!on&&!confirm('Kikapcsolod a WiFi-t? Ha WiFi-n keresztül vagy csatlakozva, a kapcsolat megszakad.'))return;
-  const r=await cmd('wifi',on?1:0);if(r)toast(on?'WiFi szerviz mód BE':'WiFi szerviz mód KI');refresh()}
+  if(!on&&!confirm(T('Kikapcsolod a WiFi-t? Ha WiFi-n keresztül vagy csatlakozva, a kapcsolat megszakad.')))return;
+  const r=await cmd('wifi',on?1:0);if(r)toast(on?T('WiFi szerviz mód BE'):T('WiFi szerviz mód KI'));refresh()}
 async function keyaSetup(){
-  if(!confirm('Csak a vezérlő és egy motor van a CAN-vezetéken? A beállítás idejére a terminál elveszíti a kapcsolatot.'))return;
+  if(!confirm(T('Csak a vezérlő és egy motor van a CAN-vezetéken? A beállítás idejére a terminál elveszíti a kapcsolatot.')))return;
   await post('/api/cmd',{cmd:'keya_setup',from_node:+$('kyFrom').value,from_kbps:+$('kyKbps').value,new_node:+$('kyNew').value});refresh()}
 async function cmd(c,v=0){const r=await post('/api/cmd',{cmd:c,value:v});refresh();return r}
 async function setParam(key,value){const r=await post('/api/param',{key,value});if(r&&r.config)CFG=r.config;refresh();return r}
@@ -551,17 +1012,17 @@ function setRate(v){if(!S)return;setParam(S.status.crank.meter===1?'rate2':'rate
 // ---------------------------------------------------------------- leforgatás: nyomva tartás, hang, részmérések
 let holdOn=false,holdTimer=0,soundOn=false,actx=null,lastWhole=-1,lastDone=false;
 function holdSend(v){fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'crank_hold',value:v})})
-  .then(r=>r.json()).then(j=>{if(j&&j.ok===false&&v){toast(j.error||'Nem indítható');holdStop()}}).catch(()=>holdStop())}
+  .then(r=>r.json()).then(j=>{if(j&&j.ok===false&&v){toast(j.error||T('Nem indítható'));holdStop()}}).catch(()=>holdStop())}
 function holdStart(e){e.preventDefault();if(holdOn)return;holdOn=true;unlockAudio();$('crHold').classList.add('held');holdSend(1);
   holdTimer=setInterval(()=>holdSend(1),200)}   // a vezérlő 0,6 s jelzés nélkül magától megáll
 function holdStop(){if(!holdOn)return;holdOn=false;clearInterval(holdTimer);$('crHold').classList.remove('held');holdSend(0)}
 {const b=$('crHold');b.addEventListener('pointerdown',holdStart);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,holdStop));
   b.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(document.hidden)holdStop()});window.addEventListener('blur',holdStop)}
 function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
-function soundToggle(){soundOn=!soundOn;unlockAudio();$('crSound').textContent='Hang: '+(soundOn?'BE':'KI');$('crSound').className='btn wide '+(soundOn?'on':'');if(soundOn)beep(660,0.08)}
+function soundToggle(){soundOn=!soundOn;unlockAudio();$('crSound').textContent=soundOn?T('Hang: BE'):T('Hang: KI');$('crSound').className='btn wide '+(soundOn?'on':'');if(soundOn)beep(660,0.08)}
 function beep(f,d){if(!soundOn||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='square';g.gain.value=0.25;
   o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
-function addWeight(){const v=+$('crAddKg').value;if(!(v>0)){toast('Add meg a tömeget');return}cmd('crank_add_weight',v).then(r=>{if(r)$('crAddKg').value=''})}
+function addWeight(){const v=+$('crAddKg').value;if(!(v>0)){toast(T('Add meg a tömeget'));return}cmd('crank_add_weight',v).then(r=>{if(r)$('crAddKg').value=''})}
 
 // ---------------------------------------------------------------- navigáció
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
@@ -596,7 +1057,7 @@ function buildGroups(){
         for(const p of ps)body.appendChild(fieldFor(p))}
       // ami nincs VT oldalon (csak weben állítható), a csoport végén
       const extra=SCHEMA.params.filter(p=>!p.page&&(PARAM_TO_VT[p.group]||'service')===g.id);
-      if(extra.length){const h=document.createElement('div');h.className='sub';h.textContent='További (csak weben)';body.appendChild(h);
+      if(extra.length){const h=document.createElement('div');h.className='sub';h.textContent=T('További (csak weben)');body.appendChild(h);
         for(const p of extra)body.appendChild(fieldFor(p))}
       box.appendChild(d)}
     fillInputs();return}
@@ -614,7 +1075,7 @@ function fieldFor(p){
   if(p.kind==='enum'||p.kind==='bool')ctl=`<select id="p_${p.key}">${(p.options||[]).map((o,i)=>`<option value="${i}">${esc(o)}</option>`).join('')}</select>`;
   else if(p.kind==='str')ctl=`<input id="p_${p.key}" type="text" maxlength="${p.max}" style="text-align:left">`;
   else ctl=`<input id="p_${p.key}" type="number" inputmode="decimal" step="${p.step}" min="${p.min}" max="${p.max}">`;
-  const sc=p.scope==='isobus'?'<span class="scope isobus" title="Csak az ISOBUS terminálos / Task Controlleres működésre vonatkozik">ISOBUS</span>':p.scope==='aog'?'<span class="scope aog" title="Csak az AgOpenGPS kapcsolatra vonatkozik">AgOpenGPS</span>':'';
+  const sc=p.scope==='isobus'?`<span class="scope isobus" title="${esc(T('Csak az ISOBUS terminálos / Task Controlleres működésre vonatkozik'))}">ISOBUS</span>`:p.scope==='aog'?`<span class="scope aog" title="${esc(T('Csak az AgOpenGPS kapcsolatra vonatkozik'))}">AgOpenGPS</span>`:'';
   f.innerHTML=`<label for="p_${p.key}">${esc(p.label)}${sc}</label><div class="inp">${ctl}${p.unit?`<span class="u">${esc(p.unit)}</span>`:''}</div>`+(p.help?`<div class="help">${esc(p.help)}</div>`:'');
   const el=f.querySelector('input,select');
   el.addEventListener('change',async()=>{
@@ -672,7 +1133,7 @@ function fillInputs(except){
 function renderChart(){
   if(!CROPS||!S)return;const ci=+$('chCrop').value,c=CROPS.crops[ci];$('chMachine').textContent=CROPS.machine||'–';if(!c)return;
   const wanted=S.status.crank.wanted;
-  let html='<table class="chart"><thead><tr><th>Skála</th>'+c.curves.map(k=>`<th>${esc(k.setup||k.drive||'')} kg/ha</th>`).join('')+'</tr></thead><tbody>';
+  let html='<table class="chart"><thead><tr><th>'+T('Skála')+'</th>'+c.curves.map(k=>`<th>${esc(k.setup||k.drive||'')} kg/ha</th>`).join('')+'</tr></thead><tbody>';
   // a változatok skálapontjai eltérhetnek: közös, rendezett skálalista
   const sc=[...new Set(c.curves.flatMap(k=>k.scale))].sort((a,b)=>a-b);let best=-1,bd=1e9;
   const at=(k,s)=>{const i=k.scale.indexOf(s);return i<0?null:k.rate[i]};
@@ -681,71 +1142,71 @@ function renderChart(){
   $('chartBox').innerHTML=html+'</tbody></table>'}
 async function profileSend(body){
   try{const r=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'text/csv'},body});const j=await r.json().catch(()=>({}));
-    if(!r.ok||j.ok===false){toast(j.error||('Hiba: HTTP '+r.status));return}
-    toast('Gépprofil betöltve: '+j.machine+' ('+j.crops+' növény)');await loadConfig();await loadCrops();refresh()}catch(e){toast('Kapcsolati hiba')}}
+    if(!r.ok||j.ok===false){toast(j.error||T('Hiba: HTTP {0}',r.status));return}
+    toast(T('Gépprofil betöltve: {0} ({1} növény)',j.machine,j.crops));await loadConfig();await loadCrops();refresh()}catch(e){toast(T('Kapcsolati hiba'))}}
 function profileUpload(inp){const f=inp.files[0];inp.value='';if(!f)return;const rd=new FileReader();
   // a magyar Excel "CSV (pontosvesszővel tagolt)" mentése Windows-1250 kódolású: ha UTF-8-ként hibás, újraolvassuk
   let enc='utf-8';rd.onload=()=>{if(enc==='utf-8'&&rd.result.includes('\uFFFD')){enc='windows-1250';rd.readAsText(f,enc);return}
-    if(confirm('Lecseréled a beállítási táblázatot erre: '+f.name+'?'))profileSend(rd.result)};rd.readAsText(f,enc)}
-function profileReset(){if(confirm('Visszaállítod a beépített Accord táblázatot?'))profileSend('reset')}
+    if(confirm(T('Lecseréled a beállítási táblázatot erre: {0}?',f.name)))profileSend(rd.result)};rd.readAsText(f,enc)}
+function profileReset(){if(confirm(T('Visszaállítod a beépített Accord táblázatot?')))profileSend('reset')}
 
 // ---------------------------------------------------------------- élő állapot
-const VIEW=[['ready','▶','kész'],['work','⟳','hajt'],['shut','⏸','lekapcsolva'],['alarm','!','hiba'],['','–','áll']];
+const VIEW=[['ready','▶',TN('kész')],['work','⟳',TN('hajt')],['shut','⏸',TN('lekapcsolva')],['alarm','!',TN('hiba')],['','–',TN('áll')]];
 function meterCard(st,i){
   const m=st.meter[i],v=VIEW[m.view]||VIEW[4],empty=st.tanks>1?st.hopper_empty[i]:st.hopper_empty[0];
-  return `<div class="card"><h2>${i+1}. adagoló</h2><div class="meter"><div class="ico ${v[0]}">${v[1]}</div>
-    <div style="flex:1"><div>${st.electric?`<span class="mid">${fmt(m.actual_rate,1)}</span><span class="unit">kg/ha</span> <span class="muted">cél ${fmt(m.target_rate,1)}</span>`:`<span class="mid">${fmt(m.target_rate,1)}</span><span class="unit">kg/ha</span> <span class="muted">beállított</span>`}</div>
-    <div class="muted" style="font-size:13px">${v[2]} · ${fmt(m.rpm,1)} 1/min${st.electric?` · cél ${fmt(m.target_rpm,1)} · PWM ${fmt(m.pwm,0)}%`:` · kuplung ${m.clutch?'hajt':'old'}`} · ${fmt(m.width,2)} m</div></div></div>
-    <div class="row" style="margin-top:10px"><button class="btn wide ${m.enabled?'on':''}" onclick="cmd('meter',${i})">${m.enabled?'Engedélyezve':'Kikapcsolva'}</button></div>
-    <div class="muted" style="font-size:13px;margin-top:8px">${st.tanks>1?(i+1)+'. tartály':'Tartály'}: <b style="color:${empty?'var(--bad)':'var(--text)'}">${empty?'ÜRES':'van mag'}</b></div>
+  return `<div class="card"><h2>${T('{0}. adagoló',i+1)}</h2><div class="meter"><div class="ico ${v[0]}">${v[1]}</div>
+    <div style="flex:1"><div>${st.electric?`<span class="mid">${fmt(m.actual_rate,1)}</span><span class="unit">kg/ha</span> <span class="muted">${T('cél {0}',fmt(m.target_rate,1))}</span>`:`<span class="mid">${fmt(m.target_rate,1)}</span><span class="unit">kg/ha</span> <span class="muted">${T('beállított')}</span>`}</div>
+    <div class="muted" style="font-size:13px">${T(v[2])} · ${fmt(m.rpm,1)} 1/min${st.electric?` · ${T('cél {0}',fmt(m.target_rpm,1))} · PWM ${fmt(m.pwm,0)}%`:` · ${m.clutch?T('kuplung hajt'):T('kuplung old')}`} · ${fmt(m.width,2)} m</div></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn wide ${m.enabled?'on':''}" onclick="cmd('meter',${i})">${m.enabled?T('Engedélyezve'):T('Kikapcsolva')}</button></div>
+    <div class="muted" style="font-size:13px;margin-top:8px">${st.tanks>1?T('{0}. tartály',i+1):T('Tartály')}: <b style="color:${empty?'var(--bad)':'var(--text)'}">${empty?T('ÜRES'):T('van mag')}</b></div>
     <div class="hopper ${empty?'empty':''}"><div></div></div></div>`}
 function render(){
   if(!S)return;const st=S.status,iso=S.isobus||{},hw=S.hw||{},io=hw.io||{};
-  $('pillVt').textContent=iso.vt_connected?'VT kapcsolódva':'VT nincs';$('pillVt').className='pill '+(iso.vt_connected?'ok':'bad');
-  $('pillTc').textContent=iso.tc_connected?'TC kapcsolódva':(CFG.tc_enable===0?'TC ki':'TC nincs');$('pillTc').className='pill '+(iso.tc_connected?'ok':(CFG.tc_enable===0?'':'warn'));
+  $('pillVt').textContent=iso.vt_connected?T('VT kapcsolódva'):T('VT nincs');$('pillVt').className='pill '+(iso.vt_connected?'ok':'bad');
+  $('pillTc').textContent=iso.tc_connected?T('TC kapcsolódva'):(CFG.tc_enable===0?T('TC ki'):T('TC nincs'));$('pillTc').className='pill '+(iso.tc_connected?'ok':(CFG.tc_enable===0?'':'warn'));
   $('hdrSub').textContent=`${S.ssid||''} · ${S.fw||''}`;
-  show('pillAog',!!CFG.aog_enable);$('pillAog').textContent=st.aog?'AOG kapcsolódva':'AOG nincs';$('pillAog').className='pill '+(st.aog?'ok':'warn')+(CFG.aog_enable?'':' hide');
+  show('pillAog',!!CFG.aog_enable);$('pillAog').textContent=st.aog?T('AOG kapcsolódva'):T('AOG nincs');$('pillAog').className='pill '+(st.aog?'ok':'warn')+(CFG.aog_enable?'':' hide');
   const top=(st.alarm_list||[]).find(a=>a.new&&a.sev===2);
   $('alarmBox').classList.toggle('show',!!top);if(top)$('alarmText').textContent='⚠ '+top.text;
   if(st.message_seq!==lastMsg){if(lastMsg&&st.message){$('msgBox').textContent=st.message;$('msgBox').classList.add('show');clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('msgBox').classList.remove('show'),5000)}lastMsg=st.message_seq}
   // vetés
   const stEl=$('state');let txt=st.state;
-  if(st.prefill_id===1)txt=`Csőfeltöltés… ${fmt(st.prefill_left,1)} s`;else if(st.prefill_id===2)txt=`START – indulhatsz! (${fmt(st.prefill_left,1)} s)`;
-  if(st.manual&&st.state_id===3)txt+=' – KÉZI adagolás';stEl.textContent=txt;stEl.className='state '+(st.prefill_id?'pre':st.state_id===3?'sow':st.state_id===5?'al':'');
-  const m=$('btnMaster');m.textContent=st.master?'VETÉS: BE':'VETÉS: KI';m.className='btn master wide '+(st.master?'go':'stop')+(st.electric?'':' hide');
+  if(st.prefill_id===1)txt=T('Csőfeltöltés… {0} s',fmt(st.prefill_left,1));else if(st.prefill_id===2)txt=T('START – indulhatsz! ({0} s)',fmt(st.prefill_left,1));
+  if(st.manual&&st.state_id===3)txt+=T(' – KÉZI adagolás');stEl.textContent=txt;stEl.className='state '+(st.prefill_id?'pre':st.state_id===3?'sow':st.state_id===5?'al':'');
+  const m=$('btnMaster');m.textContent=st.master?T('VETÉS: BE'):T('VETÉS: KI');m.className='btn master wide '+(st.master?'go':'stop')+(st.electric?'':' hide');
   show('groundNote',!st.electric);show('rateRow',st.electric);
   const sb=$('btnSec'),src=st.sec_src,srcName=src===2?'AgOpenGPS':'TC';
-  sb.textContent=`Automata szakaszolás (${srcName}): `+(st.sec_auto?'AUTO':(st.sec_auto_req?'várakozik…':'KÉZI'));
+  sb.textContent=T('Automata szakaszolás ({0}): ',srcName)+(st.sec_auto?'AUTO':(st.sec_auto_req?T('várakozik…'):T('KÉZI')));
   sb.className='btn wide '+(st.sec_auto?'on':'')+(src===0?' hide':'');sb.disabled=src===1?(!CFG.tc_enable||!CFG.tc_sec):!CFG.aog_enable;
-  show('btnPrefill',st.electric);$('btnPrefill').textContent=st.prefill_id?'Feltöltés leállítása':'Csőfeltöltés';$('btnPrefill').className='btn wide '+(st.prefill_id?'on':'')+(st.electric?'':' hide');
+  show('btnPrefill',st.electric);$('btnPrefill').textContent=st.prefill_id?T('Feltöltés leállítása'):T('Csőfeltöltés');$('btnPrefill').className='btn wide '+(st.prefill_id?'on':'')+(st.electric?'':' hide');
   show('modeRow',st.electric);$('btnAuto').className='btn wide '+(st.manual?'':'on');$('btnManual').className='btn wide '+(st.manual?'on':'');
-  $('btnPlus').textContent=(st.manual?'+ fordulat ':'+ ')+fmt(CFG.rate_step_pct)+'%';$('btnMinus').textContent=(st.manual?'− fordulat ':'− ')+fmt(CFG.rate_step_pct)+'%';
-  $('btnReset').textContent=st.manual?`Kézi: ${fmt(st.manual_pct)}% fordulat`:(st.rate_offset?((st.rate_offset>0?'+':'')+fmt(st.rate_offset)+'% → 100%'):'100%');
+  $('btnPlus').textContent=(st.manual?T('+ fordulat '):'+ ')+fmt(CFG.rate_step_pct)+'%';$('btnMinus').textContent=(st.manual?T('− fordulat '):'− ')+fmt(CFG.rate_step_pct)+'%';
+  $('btnReset').textContent=st.manual?T('Kézi: {0}% fordulat',fmt(st.manual_pct)):(st.rate_offset?((st.rate_offset>0?'+':'')+fmt(st.rate_offset)+'% → 100%'):'100%');
   $('btnReset').disabled=st.manual;
-  $('bWork').textContent=Math.round(CFG.work_sw)?(st.work_down?'Gép LENT':'Gép FENT'):'Nincs munkakapcsoló';$('bWork').className='badge '+(st.work_down?'ok':'');
-  $('bTc').textContent=st.tc?'TC kapcsolat':'Nincs TC';$('bTc').className='badge '+(st.tc?'info':'');
-  show('bAog',!!CFG.aog_enable);$('bAog').textContent=st.aog?'AgOpenGPS':'Nincs AgOpenGPS';$('bAog').className='badge '+(st.aog?'ok':'warn')+(CFG.aog_enable?'':' hide');
+  $('bWork').textContent=Math.round(CFG.work_sw)?(st.work_down?T('Gép LENT'):T('Gép FENT')):T('Nincs munkakapcsoló');$('bWork').className='badge '+(st.work_down?'ok':'');
+  $('bTc').textContent=st.tc?T('TC kapcsolat'):T('Nincs TC');$('bTc').className='badge '+(st.tc?'info':'');
+  show('bAog',!!CFG.aog_enable);$('bAog').textContent=st.aog?'AgOpenGPS':T('Nincs AgOpenGPS');$('bAog').className='badge '+(st.aog?'ok':'warn')+(CFG.aog_enable?'':' hide');
   show('bGeo',st.tc_rate);show('bSim',(st.alarm_list||[]).some(a=>a.code==='SIMULATION'));
-  $('speed').textContent=fmt(st.speed,1);$('speedSrc').textContent=(st.speed_valid?st.speed_src:'Nincs sebességjel')+(st.speed_fallback?' (tartalék)':'');
+  $('speed').textContent=fmt(st.speed,1);$('speedSrc').textContent=(st.speed_valid?st.speed_src:T('Nincs sebességjel'))+(st.speed_fallback?T(' (tartalék)'):'');
   $('fan').textContent=fmt(st.fan_rpm);$('fanLim').textContent=`min ${fmt(CFG.fan_min_rpm)}${CFG.fan_max_rpm>0?' · max '+fmt(CFG.fan_max_rpm):''} 1/min`;
   $('fan').style.color=(st.alarm_list||[]).some(a=>a.code.startsWith('FAN'))?'var(--bad)':'';
   {const ts=st.tscale||{};show('tscaleCard',!!CFG.tscale_enable);$('tsMainKg').textContent=ts.valid?fmt(ts.kg,0):'–';
-   $('tsMainQ').textContent=!ts.valid?'nincs jel':['','menet közben, szűrt','még nem nyugodt','stabil'][ts.quality|0];}
-  {const n=st.tank_fill_n||0;show('tankCard',n>0);show('tankRow1',n>1);$('tankName0').textContent=n>1?'1. tartály':'Közös tartály';
+   $('tsMainQ').textContent=!ts.valid?T('nincs jel'):T(['',TN('menet közben, szűrt'),TN('még nem nyugodt'),TN('stabil')][ts.quality|0]);}
+  {const n=st.tank_fill_n||0;show('tankCard',n>0);show('tankRow1',n>1);$('tankName0').textContent=n>1?T('1. tartály'):T('Közös tartály');
    for(let i=0;i<2;i++)$('tankKg'+i).textContent=fmt(st.tank_kg[i],0)+' kg'+(st.tank_pct[i]>0?' ('+fmt(st.tank_pct[i],0)+' %)':'');}
   const ms=$('meters');ms.innerHTML=[...Array(st.meters).keys()].map(i=>meterCard(st,i)).join('');
   // kiegészítők
   show('exLights',CFG.lights_enable);show('exValve',CFG.valve_enable);show('exPressure',CFG.pressure_enable);show('exTemp',CFG.temp_enable);
   $('exNone').style.display=CFG.lights_enable||CFG.valve_enable||CFG.pressure_enable||CFG.temp_enable?'none':'';
-  for(let i=0;i<2;i++){const b=$('btnLamp'+i);b.textContent=`Lámpa ${i+1}: ${st.lamp[i]?'BE':'KI'}`;b.className='btn wide '+(st.lamp[i]?'on':'')}
-  $('btnValve').textContent=st.valve_marker?'Hidraulika: NYOMJELZŐ':'Hidraulika: szétnyitás';$('btnValve').className='btn wide '+(st.valve_marker?'on':'');
-  $('pressure').textContent=st.pressure_ok?fmt(st.pressure_bar,1)+' bar':'nincs jel';
-  $('temp0').textContent=st.temp[0]!=null?fmt(st.temp[0],1)+' °C':'nincs érzékelő';$('temp1').textContent=st.temp[1]!=null?fmt(st.temp[1],1)+' °C':'nincs érzékelő';
-  $('btnCoolMode').textContent=st.cooler_manual?'Kézi mód':'Automata';$('btnCoolMode').className='btn wide '+(st.cooler_manual?'':'on');
+  for(let i=0;i<2;i++){const b=$('btnLamp'+i);b.textContent=T('Lámpa {0}: {1}',i+1,st.lamp[i]?T('BE'):T('KI'));b.className='btn wide '+(st.lamp[i]?'on':'')}
+  $('btnValve').textContent=st.valve_marker?T('Hidraulika: NYOMJELZŐ'):T('Hidraulika: szétnyitás');$('btnValve').className='btn wide '+(st.valve_marker?'on':'');
+  $('pressure').textContent=st.pressure_ok?fmt(st.pressure_bar,1)+' bar':T('nincs jel');
+  $('temp0').textContent=st.temp[0]!=null?fmt(st.temp[0],1)+' °C':T('nincs érzékelő');$('temp1').textContent=st.temp[1]!=null?fmt(st.temp[1],1)+' °C':T('nincs érzékelő');
+  $('btnCoolMode').textContent=st.cooler_manual?T('Kézi mód'):T('Automata');$('btnCoolMode').className='btn wide '+(st.cooler_manual?'':'on');
   show('revRow',!!CFG.rev_enable);
-  $('btnRev').textContent=st.cooler_rev_id?`${st.cooler_rev} – ${fmt(st.cooler_rev_left)} s (leállítás)`:('Visszafúvás'+(st.cooler_rev_next>0?` (következő ${fmt(Math.ceil(st.cooler_rev_next/60))} perc múlva)`:''));
+  $('btnRev').textContent=st.cooler_rev_id?T('{0} – {1} s (leállítás)',st.cooler_rev,fmt(st.cooler_rev_left)):(T('Visszafúvás')+(st.cooler_rev_next>0?T(' (következő {0} perc múlva)',fmt(Math.ceil(st.cooler_rev_next/60))):''));
   $('btnRev').className='btn wide '+(st.cooler_rev_id?'on':'');
-  $('btnCool').textContent='Ventilátor: '+(st.cooler_on?'BE':'KI');$('btnCool').className='btn wide '+(st.cooler_on?'on':'');$('btnCool').disabled=!st.cooler_manual;
+  $('btnCool').textContent=T('Ventilátor: {0}',st.cooler_on?T('BE'):T('KI'));$('btnCool').className='btn wide '+(st.cooler_on?'on':'');$('btnCool').disabled=!st.cooler_manual;
   // kalibrálás
   const cr=st.crank;
   if(document.activeElement!==$('crMeter'))$('crMeter').value=cr.meter;show('crMeterRow',st.meters>1);
@@ -755,32 +1216,32 @@ function render(){
   $('crScale').textContent=`${fmt(cr.scale,1)} · ${cr.setup}`;$('crExpect').textContent=fmt(cr.expected_kg,3)+' kg';
   // nagy számláló: a célnál piros + hang (a telefon a gép mellett)
   const done=cr.target_reached,whole=Math.floor(cr.counted_revs+1e-6);
-  $('crBigN').textContent=fmt(cr.counted_revs,1);$('crBigT').textContent=`/ ${fmt(cr.turns,1)} fordulat`+(cr.armed?'':' · tekerd a nullpontig (első jel)');
+  $('crBigN').textContent=fmt(cr.counted_revs,1);$('crBigT').textContent=T('/ {0} fordulat',fmt(cr.turns,1))+(cr.armed?'':T(' · tekerd a nullpontig (első jel)'));
   $('crBig').className='crankbig'+(done?' done':cr.motor_running?' run':'');
   const fb=activeTab==='cal'&&cr.session&&soundOn;   // visszajelzés csak a leforgatás oldalon, bekapcsolt hangnál
   if(fb&&lastWhole>=0&&whole>lastWhole&&!done){beep(990,0.06);if(navigator.vibrate)navigator.vibrate(40)}
   if(fb&&done&&!lastDone&&lastWhole>=0){beep(440,1.2);if(navigator.vibrate)navigator.vibrate([300,100,300])}
   lastWhole=whole;lastDone=done;
   show('crHold',st.electric);
-  $('crHint').textContent=st.electric?(CFG.crank_autostop?'Amíg nyomod, forog; elengedve megáll, a számláló megmarad. A célfordulatnál magától megáll.':'Amíg nyomod, forog (a célnál sem áll meg – Beállítások → Adagolás).')+(CFG.crank_btn?' A gépre szerelt gomb ugyanígy működik.':'')
-    :'Talajhajtás: tekerd kézzel; 1 imp/ford jeladónál előbb az első jelig (nullpont), utána számol. 42,5-nél a 42. után a felet kézzel tedd rá.'+(CFG.crank_btn?' A gépre szerelt gomb 2 s nyomásra nulláz.':'');
+  $('crHint').textContent=st.electric?(CFG.crank_autostop?T('Amíg nyomod, forog; elengedve megáll, a számláló megmarad. A célfordulatnál magától megáll.'):T('Amíg nyomod, forog (a célnál sem áll meg – Beállítások → Adagolás).'))+(CFG.crank_btn?T(' A gépre szerelt gomb ugyanígy működik.'):'')
+    :T('Talajhajtás: tekerd kézzel; 1 imp/ford jeladónál előbb az első jelig (nullpont), utána számol. 42,5-nél a 42. után a felet kézzel tedd rá.')+(CFG.crank_btn?T(' A gépre szerelt gomb 2 s nyomásra nulláz.'):'');
   const ws=cr.weights||[];
-  $('crWeights').innerHTML=ws.map((w,i)=>`<div class="kv"><span>${i+1}. mérés</span><b>${fmt(w,3)} kg <button class="xbtn" onclick="cmd('crank_del_weight',${i})">✕</button></b></div>`).join('')+
-    (ws.length>1?`<div class="kv"><span></span><b><button class="xbtn" onclick="if(confirm('Minden részmérés törlése?'))cmd('crank_clear_weights')">Mind törlése</button></b></div>`:'');
-  $('crMeasSum').textContent=cr.measured>0?`${fmt(cr.measured,3)} kg (${ws.length} db)`:'–';
-  show('crFromScaleRow',CFG.scale_enable);show('crCopyRow',st.meters>1);$('crCopy').textContent=`${cr.meter+1}. adagoló adatai → ${2-cr.meter}. adagoló (kg/ford. + előírt)`;$('crScaleKg').textContent=st.scale.valid?fmt(st.scale.kg,3):'–';
+  $('crWeights').innerHTML=ws.map((w,i)=>`<div class="kv"><span>${T('{0}. mérés',i+1)}</span><b>${fmt(w,3)} kg <button class="xbtn" onclick="cmd('crank_del_weight',${i})">✕</button></b></div>`).join('')+
+    (ws.length>1?`<div class="kv"><span></span><b><button class="xbtn" onclick="if(confirm(T('Minden részmérés törlése?')))cmd('crank_clear_weights')">${T('Mind törlése')}</button></b></div>`:'');
+  $('crMeasSum').textContent=cr.measured>0?T('{0} kg ({1} db)',fmt(cr.measured,3),ws.length):'–';
+  show('crFromScaleRow',CFG.scale_enable);show('crCopyRow',st.meters>1);$('crCopy').textContent=T('{0}. adagoló adatai → {1}. adagoló (kg/ford. + előírt)',cr.meter+1,2-cr.meter);$('crScaleKg').textContent=st.scale.valid?fmt(st.scale.kg,3):'–';
   $('crAct').textContent=cr.measured>0?fmt(cr.actual_rate,1)+' kg/ha':'–';$('crNew').textContent=cr.corrected_valid?fmt(cr.corrected_scale,1):'–';
   $('crKgRev').textContent=cr.kg_per_rev>0?fmt(cr.kg_per_rev,4)+' kg':'–';$('crSeed').textContent=cr.seed_kg>0?fmt(cr.seed_kg)+' kg':'–';
   $('crNote').textContent=cr.note||'';$('crCur').textContent=fmt(cr.meter===1?CFG.cal2_kg_rev:CFG.cal1_kg_rev,4);
   if(calPage==='chart'&&activeTab==='cal')renderChart();
   $('scKg').textContent=st.scale.valid?fmt(st.scale.kg,3):'–';$('scRaw').textContent=fmt(st.scale.raw);
-  $('scState').textContent=!CFG.scale_enable?'kikapcsolva':!st.scale.valid?'nincs jel (HX711)':st.scale.overload?'TÚLTERHELÉS':'rendben';
+  $('scState').textContent=!CFG.scale_enable?T('kikapcsolva'):!st.scale.valid?T('nincs jel (HX711)'):st.scale.overload?T('TÚLTERHELÉS'):T('rendben');
   {const ts=st.tscale||{};$('tsKg').textContent=ts.valid?fmt(ts.kg,1):'–';$('tsRaw').textContent=ts.valid?fmt(ts.raw):'–';
-   $('tsState').textContent=!CFG.tscale_enable?'kikapcsolva':!ts.valid?'nincs jel (NAU7802)':['nincs adat','menet közben, szűrt','még nem nyugodt','stabil'][ts.quality|0];
+   $('tsState').textContent=!CFG.tscale_enable?T('kikapcsolva'):!ts.valid?T('nincs jel (NAU7802)'):T([TN('nincs adat'),TN('menet közben, szűrt'),TN('még nem nyugodt'),TN('stabil')][ts.quality|0]);
    show('tsOff',!CFG.tscale_enable);$('tsFac').textContent=fmt(CFG.tscale_factor,1);$('tsOffV').textContent=fmt(CFG.tscale_offset)}
   show('scOff',!CFG.scale_enable);$('scCap').textContent=fmt(CFG.scale_capacity_kg,1);$('scFac').textContent=fmt(CFG.scale_factor,1);
-  const wc=st.wheel_cal,names={Idle:'Indításra kész',Running:'Mérés folyamatban…',Stopped:'Leállítva – ellenőrizd és mentsd'};
-  $('wcState').textContent=names[wc.state];setIfIdle('wcDist',wc.distance);setIfIdle('wcPulses',wc.pulses);
+  const wc=st.wheel_cal,names={Idle:TN('Indításra kész'),Running:TN('Mérés folyamatban…'),Stopped:TN('Leállítva – ellenőrizd és mentsd')};
+  $('wcState').textContent=T(names[wc.state]);setIfIdle('wcDist',wc.distance);setIfIdle('wcPulses',wc.pulses);
   $('wcPulses').disabled=wc.state!=='Stopped';$('wcPpm').textContent=wc.ok?fmt(wc.ppm,1)+' imp/100 m':'–';
   $('wcErr').textContent=wc.state==='Stopped'&&!wc.ok?wc.error:'';$('wcCur').textContent=fmt(CFG.wheel_ppm,1);$('wcSrc').textContent=st.speed_src;
   {const t=st.tune,act=t.active,m=act||t.phase===4?t.meter:+$('tuMeter').value;show('tuOff',!st.electric);show('tuMeterF',st.meters>1);
@@ -790,108 +1251,115 @@ function render(){
    $('tuPts').textContent=t.points.length?t.points.map(p=>fmt(p[0])+'% → '+fmt(p[1],1)).join(' · '):'–';
    $('tuTau').textContent=t.valid?(t.tau>0?fmt(t.tau,2)+' s':'–')+' · '+fmt(t.linearity,1)+' %':'–';
    const r=(n,a,b,d,u)=>`<tr style="border-top:1px solid var(--line)"><td style="padding:6px 0">${n}</td><td style="text-align:right"><b>${t.valid?fmt(a,d)+u:'–'}</b></td><td style="text-align:right" class="muted">${fmt(b,d)}${u}</td></tr>`;
-   $('tuTab').innerHTML=r('Fordulat 100% PWM-nél',t.max_rpm,t.cur_max_rpm,1,' 1/min')+r('PWM minimum',t.pwm_min,t.cur_pwm_min,0,' %')+r('Szabályzási állandó',t.gain,t.cur_gain,0,'');
+   $('tuTab').innerHTML=r(T('Fordulat 100% PWM-nél'),t.max_rpm,t.cur_max_rpm,1,' 1/min')+r(T('PWM minimum'),t.pwm_min,t.cur_pwm_min,0,' %')+r(T('Szabályzási állandó'),t.gain,t.cur_gain,0,'');
    $('tuAcc').disabled=!t.valid;}
   if(st.jam){const m=+$('jmMeter').value,k=(CFG.motor_layout==1&&st.meters>1)?0:m,j=st.jam[k]||st.jam[0];
    show('jmMeterF',st.meters>1);show('jmOff',!(st.electric&&(CFG.motor_driver>0||CFG.drive_type==2)));
-   $('jmDrv').textContent=CFG.drive_type==2?'Keya CAN-motor':['Csak PWM (egy irány)','PWM + DIR','PWM + PWM (IBT-2)'][CFG.motor_driver||0];
+   $('jmDrv').textContent=CFG.drive_type==2?T('Keya CAN-motor'):T([TN('Csak PWM (egy irány)'),'PWM + DIR','PWM + PWM (IBT-2)'][CFG.motor_driver||0]);
    $('jmState').textContent=j.label+(j.message?' – '+j.message:'');
-   $('jmSet').textContent=fmt(CFG.unjam_deg||0)+' ° · '+(CFG.unjam_enable?'bekapcsolva':'kikapcsolva');
-   $('jmLast').textContent=j.last_valid?fmt(j.last_deg,1)+' ° ('+j.last_pulses+' imp.)':'–';
+   $('jmSet').textContent=fmt(CFG.unjam_deg||0)+' ° · '+(CFG.unjam_enable?T('bekapcsolva'):T('kikapcsolva'));
+   $('jmLast').textContent=j.last_valid?fmt(j.last_deg,1)+' ° ('+j.last_pulses+' imp)':'–';
    $('jmTime').textContent=j.last_valid?fmt(j.last_ms)+' ms · '+fmt(j.last_pwm)+' %':'–';
    $('jmCount').textContent=j.jams+' / '+j.recoveries;
    $('jmLoad').textContent=st.meter.slice(0,st.meters).map(x=>x.load>=0?fmt(x.load)+' %':'–').join(' · ');}
   if(S.keya){const on=CFG.drive_type==2,n=(CFG.motor_layout==1)?1:st.meters,
-     FB={0:'önteszt',1:'jeladó',17:'túlfeszültség',18:'alacsony fesz.',19:'túláram'};show('kyOff',!on);
-   $('kyMotors').innerHTML=S.keya.slice(0,n).map((m,i)=>{const f=Object.keys(FB).filter(b=>m.faults&(1<<b)).map(b=>FB[b]);
-     return `<h3 style="margin:10px 0 4px">${n>1?(i+1)+'. motor':'Motor'} · cím ${m.node}</h3>`+
-     [['Kapcsolat',m.online?'<span style="color:var(--ok)">válaszol</span>':'<span style="color:var(--bad)">nincs válasz</span>'],
-      ['Engedélyezve · cél elérve',(m.enabled?'igen':'nem')+' · '+(m.reached?'igen':'nem')+(m.current_limit?' · ÁRAMKORLÁT':'')],
-      ['Cél (adagoló)',fmt(m.cmd_rpm,1)+' 1/min'],['Fordulat (nyers)',fmt(m.vel_raw,2)+' ford/s'],
-      ['Áram · tápfeszültség',fmt(m.current_a,1)+' A · '+fmt(m.vbus_v,1)+' V'],
-      ['Hibák',f.length?'<span style="color:var(--bad)">'+f.join(', ')+'</span>':'nincs'],['Keretek ki / be',m.tx+' / '+m.rx]]
+     FB={0:TN('önteszt'),1:TN('jeladó'),17:TN('túlfeszültség'),18:TN('alacsony fesz.'),19:TN('túláram')};show('kyOff',!on);
+   $('kyMotors').innerHTML=S.keya.slice(0,n).map((m,i)=>{const f=Object.keys(FB).filter(b=>m.faults&(1<<b)).map(b=>T(FB[b]));
+     return `<h3 style="margin:10px 0 4px">${n>1?T('{0}. motor',i+1):T('Motor')} · ${T('cím {0}',m.node)}</h3>`+
+     [[T('Kapcsolat'),m.online?`<span style="color:var(--ok)">${T('válaszol')}</span>`:`<span style="color:var(--bad)">${T('nincs válasz')}</span>`],
+      [T('Engedélyezve · cél elérve'),(m.enabled?T('igen'):T('nem'))+' · '+(m.reached?T('igen'):T('nem'))+(m.current_limit?T(' · ÁRAMKORLÁT'):'')],
+      [T('Cél (adagoló)'),fmt(m.cmd_rpm,1)+' 1/min'],[T('Fordulat (nyers)'),fmt(m.vel_raw,2)+T(' ford/s')],
+      [T('Áram · tápfeszültség'),fmt(m.current_a,1)+' A · '+fmt(m.vbus_v,1)+' V'],
+      [T('Hibák'),f.length?'<span style="color:var(--bad)">'+f.join(', ')+'</span>':T('nincs')],[T('Keretek ki / be'),m.tx+' / '+m.rx]]
       .map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('')}).join('');
    if($('kyFrom').options.length<2)for(let i=1;i<=31;i++)$('kyFrom').add(new Option(String(i),String(i)));
    const su=S.keya_setup||{};$('kySetup').textContent=su.msg?(su.msg+(su.busy?' …':'')):'–';$('kyGo').disabled=!!su.busy;}
-  $('prV').textContent=fmt(st.pressure_v,3)+' V';$('prBar').textContent=st.pressure_ok?fmt(st.pressure_bar,1)+' bar':'nincs jel';show('prOff',!CFG.pressure_enable);
+  $('prV').textContent=fmt(st.pressure_v,3)+' V';$('prBar').textContent=st.pressure_ok?fmt(st.pressure_bar,1)+' bar':T('nincs jel');show('prOff',!CFG.pressure_enable);
   // számlálók
-  const rows=[['Terület','ha',st.day.ha,st.total.ha,2],['Megtett út','km',st.day.km,st.total.km,2],['Vetési idő','óra',st.day.h,st.total.h,1],['1. adagoló','kg',st.day.kg1,st.total.kg1,0]];
-  if(st.meters>1)rows.push(['2. adagoló','kg',st.day.kg2,st.total.kg2,0]);
+  const rows=[[T('Terület'),'ha',st.day.ha,st.total.ha,2],[T('Megtett út'),'km',st.day.km,st.total.km,2],[T('Vetési idő'),T('óra'),st.day.h,st.total.h,1],[T('1. adagoló'),'kg',st.day.kg1,st.total.kg1,0]];
+  if(st.meters>1)rows.push([T('2. adagoló'),'kg',st.day.kg2,st.total.kg2,0]);
   $('counters').innerHTML=rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0" class="muted">${r[0]} <small>(${r[1]})</small></td><td style="text-align:right"><b>${fmt(r[2],r[4])}</b></td><td style="text-align:right"><b>${fmt(r[3],r[4])}</b></td></tr>`).join('');
   // diagnosztika, rendszer
   const kv=a=>a.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('');
-  const yes=v=>v?'<span class="badge ok">igen</span>':'<span class="badge">nem</span>';
-  const onoff=v=>v?'<span class="badge ok">BE</span>':'<span class="badge">KI</span>';
+  const yes=v=>v?`<span class="badge ok">${T('igen')}</span>`:`<span class="badge">${T('nem')}</span>`;
+  const onoff=v=>v?`<span class="badge ok">${T('BE')}</span>`:`<span class="badge">${T('KI')}</span>`;
+  const badge=(c,t)=>`<span class="badge${c?' '+c:''}">${T(t)}</span>`;
   if(activeTab==='diag'){
     const ag=hw.aog||{};
-    $('aogInfo').innerHTML=!ag.eth?kv([['Ethernet','<span class="badge">nincs a panelen</span>']]):kv([
-      ['Ethernet',ag.link?'<span class="badge ok">kábel OK</span>':'<span class="badge warn">nincs kábel</span>'],['IP-cím',esc(ag.ip)],
-      ['AgOpenGPS',!ag.enabled?'<span class="badge">kikapcsolva</span>':ag.connected?'<span class="badge ok">kapcsolódva</span>':'<span class="badge warn">nincs forgalom</span>'],
-      ['GPS sebesség (PGN 254)',ag.speed_valid?fmt(ag.speed,1)+' km/h':'–'],['Szakaszok (PGN 239)',ag.sections_valid?[0,1].map(i=>(ag.sections>>i)&1?'BE':'KI').join(' / '):'–'],
-      ['Festés (PGN 234)',ag.main===1?'<span class="badge ok">BE</span>':ag.main===2?'<span class="badge">KI</span>':'–'],
-      ['Csomagok',`${fmt(ag.rx)} be (${fmt(ag.rejected)} eldobva) · ${fmt(ag.tx_paint)} festés ki`],
-      ['Hello / keresés',`${fmt(ag.hello)} / ${fmt(ag.scan)}`],['Utolsó PGN',fmt(ag.last_pgn)],
-      ['Leghosszabb szünet / kiesés',`${fmt(ag.max_gap_ms)} ms / ${fmt(ag.outages)}`]]);
-    const wf=S.wifi||{},WST=['KI','BE','kliens csatlakozva','frissítés (OTA) fut'];
-    $('wifiInfo').innerHTML=kv([['Állapot',wf.on?`<span class="badge ok">${WST[wf.state]||'BE'}</span>`:'<span class="badge">KI</span>'],
-      ['Hátralévő idő',wf.on?fmt(wf.minutes_left)+' perc (időkorlát '+fmt(wf.timeout_min)+' perc)':'–'],
-      ['Csatlakozott kliensek',fmt(wf.clients||0)],['Munkakapcsoló aktív',yes(wf.work_active)],
-      ['Utolsó kapcsolás',wf.switches?esc(wf.source||'')+(wf.on?'':' · ok: '+esc(wf.off_reason||'')):'–']]);
-    $('btnWifi').textContent=wf.on?'WiFi kikapcsolása':'WiFi bekapcsolása';$('btnWifi').className='btn wide '+(wf.on?'on':'');
-    const ex=S.ext_display||{},ACK=['rendben','tiltva','hibás adat','foglalt'];
-    $('extInfo').innerHTML=kv([['Kapcsolat',ex.connected?'<span class="badge ok">él (szívverés)</span>':ex.link?'<span class="badge warn">a buszon, nincs szívverés</span>':'<span class="badge">nincs a buszon</span>'],
-      ['Gombok (STOP / START)',(ex.stop?'<span class="badge bad">STOP</span>':'–')+' '+(ex.start?'<span class="badge ok">START</span>':'')],
-      ['Fogadott',`${fmt(ex.rx||0)} keret (${fmt(ex.hb_rx||0)} szívverés, ${fmt(ex.cmd_rx||0)} parancs, ${fmt(ex.rx_bad||0)} hibás)`],
-      ['Küldött',`${fmt(ex.tx||0)} keret (${fmt(ex.tx_fail||0)} sikertelen), ${fmt(ex.caps_sent||0)} képesség, ${fmt(ex.acks||0)} nyugta`],
-      ['Utolsó nyugta',ex.acks?`0x${(ex.last_cmd>>>0).toString(16).toUpperCase().padStart(2,'0')}: ${ACK[ex.last_ack]||'?'}${ex.last_ack===1?' (ok '+ex.last_reason+')':''}`:'–']]);
-    $('spdInfo').innerHTML=kv([['Használt forrás',esc(st.speed_valid?st.speed_src:'nincs jel')+(st.speed_fallback?' (tartalék)':'')],
-      ['Sebesség',fmt(st.speed,1)+' km/h'],['Kerékjeladó',fmt(st.wheel_kmh,1)+' km/h ('+fmt(st.wheel_hz,1)+' Hz)'],
-      ['GPS / ISOBUS referencia',st.ref_kmh>=0?fmt(st.ref_kmh,1)+' km/h':'–'],['Csúszás (kerék – GPS)',st.slip>=0?fmt(st.slip,1)+' %':'–']]);
-    $('isoInfo').innerHTML=kv([['Címfoglalás',iso.claimed?`<span class="badge ok">0x${(iso.address>>>0).toString(16).toUpperCase().padStart(2,'0')}</span>`:yes(false)],
-      ['VT felismerve',yes(iso.vt_found)],['VT kapcsolat / pool',yes(iso.vt_connected)],
-      ['VT méret',iso.vt_connected?`${iso.vt_w}×${iso.vt_h} px, softkey ${iso.sk_w}×${iso.sk_h}`:'–'],
-      ['VT verzió / gombok',iso.vt_connected?`VT${iso.vt_version} · ${iso.phys_keys} fizikai, ${iso.virt_keys} virtuális`:'–'],
-      ['VT oldal',esc(iso.page)],['VT parancsok',`${fmt(iso.vt_sent)} küldve, ${fmt(iso.vt_failed)} sikertelen`],
-      ['TC felismerve',yes(iso.tc_found)],['TC kapcsolat',yes(iso.tc_connected)],['DDOP feltöltések',fmt(iso.ddop_uploads)]]);
-    const cont=v=>v?'zárt':'nyitott';
-    $('ioInfo').innerHTML=kv([['Kerékjeladó',`${fmt(st.wheel_hz,1)} Hz · ${fmt(io.pulses?.wheel)} imp`],['Turbina',`${fmt(st.fan_rpm)} 1/min · ${fmt(io.pulses?.fan)} imp`],
-      ['Adagoló jeladók',`${fmt(st.meter[0].rpm,1)} / ${fmt(st.meter[1].rpm,1)} 1/min · ${fmt(io.pulses?.meter1)} / ${fmt(io.pulses?.meter2)} imp`+((io.glitches?.meter1||io.glitches?.meter2)?` · eldobott tüske: ${fmt(io.glitches.meter1)} / ${fmt(io.glitches.meter2)}`:'')],['Munkakapcsoló',`${cont(st.work_contact)} → ${st.work_down?'LENT':'FENT'}`],
-      ['Tartály kapcsolók',`${cont(st.hopper_contact[0])} / ${cont(st.hopper_contact[1])}`],
-      ['Kuplung kimenet 1 / 2',`${onoff(st.clutch_level)} ${onoff(st.clutch2_level)}`],['Motor PWM 1 / 2',`${fmt(st.pwm1,1)} / ${fmt(st.pwm2,1)} %`],
-      ['Lámpa 1 / 2',`${onoff(st.lamp1_level)} ${onoff(st.lamp2_level)}`],['Terelőszelep',onoff(st.valve_level)],['Hűtőventilátor',onoff(st.cooler_level)],
-      ['I/O bővítő',yes(io.expander)],['ADS1115',io.ads?`A0–A3: ${(io.ads_v||[]).map(v=>fmt(v,2)).join(' / ')} V`:yes(false)],
-      ['DS18B20',io.has?.temp?`${fmt(io.ds18b20)} db`:'<span class="badge">nincs a panelen</span>'],
-      ['HX711',io.has?.scale?yes(io.hx711):'<span class="badge">nincs a panelen</span>'],
-      ['Leforgató gomb (IN8)',cont(st.crank_button)],['Hűtő irányváltó relé',onoff(st.cooler_rev_level)],['Hangjelző',onoff(st.buzzer)],
-      ['Motoros hajtás',io.has?.motor?yes(true):'<span class="badge">nincs a panelen</span>']]);
-    $('isoInfo').innerHTML+=kv([['Indulás',iso.started?'elindult':iso.start_in>0?`késleltetve, még ${fmt(iso.start_in)} s`:'nem fut'],['Ismételt bejelentkezés / újracsatlakozás',`${fmt(iso.announces)} / ${fmt(iso.reconnects)}`]])}
+    $('aogInfo').innerHTML=!ag.eth?kv([['Ethernet',badge('',TN('nincs a panelen'))]]):kv([
+      ['Ethernet',ag.link?badge('ok',TN('kábel OK')):badge('warn',TN('nincs kábel'))],[T('IP-cím'),esc(ag.ip)],
+      ['AgOpenGPS',!ag.enabled?badge('',TN('kikapcsolva')):ag.connected?badge('ok',TN('kapcsolódva')):badge('warn',TN('nincs forgalom'))],
+      [T('GPS sebesség (PGN 254)'),ag.speed_valid?fmt(ag.speed,1)+' km/h':'–'],[T('Szakaszok (PGN 239)'),ag.sections_valid?[0,1].map(i=>(ag.sections>>i)&1?T('BE'):T('KI')).join(' / '):'–'],
+      [T('Festés (PGN 234)'),ag.main===1?badge('ok',TN('BE')):ag.main===2?badge('',TN('KI')):'–'],
+      [T('Csomagok'),T('{0} be ({1} eldobva) · {2} festés ki',fmt(ag.rx),fmt(ag.rejected),fmt(ag.tx_paint))],
+      [T('Hello / keresés'),`${fmt(ag.hello)} / ${fmt(ag.scan)}`],[T('Utolsó PGN'),fmt(ag.last_pgn)],
+      [T('Leghosszabb szünet / kiesés'),`${fmt(ag.max_gap_ms)} ms / ${fmt(ag.outages)}`]]);
+    const wf=S.wifi||{},WST=[TN('KI'),TN('BE'),TN('kliens csatlakozva'),TN('frissítés (OTA) fut')];
+    $('wifiInfo').innerHTML=kv([[T('Állapot'),wf.on?badge('ok',WST[wf.state]||'BE'):badge('',TN('KI'))],
+      [T('Hátralévő idő'),wf.on?T('{0} perc (időkorlát {1} perc)',fmt(wf.minutes_left),fmt(wf.timeout_min)):'–'],
+      [T('Csatlakozott kliensek'),fmt(wf.clients||0)],[T('Munkakapcsoló aktív'),yes(wf.work_active)],
+      [T('Utolsó kapcsolás'),wf.switches?esc(wf.source||'')+(wf.on?'':T(' · ok: ')+esc(wf.off_reason||'')):'–']]);
+    $('btnWifi').textContent=wf.on?T('WiFi kikapcsolása'):T('WiFi bekapcsolása');$('btnWifi').className='btn wide '+(wf.on?'on':'');
+    const ex=S.ext_display||{},ACK=[TN('rendben'),TN('tiltva'),TN('hibás adat'),TN('foglalt')];
+    $('extInfo').innerHTML=kv([[T('Kapcsolat'),ex.connected?badge('ok',TN('él (szívverés)')):ex.link?badge('warn',TN('a buszon, nincs szívverés')):badge('',TN('nincs a buszon'))],
+      [T('Gombok (STOP / START)'),(ex.stop?'<span class="badge bad">STOP</span>':'–')+' '+(ex.start?'<span class="badge ok">START</span>':'')],
+      [T('Fogadott'),T('{0} keret ({1} szívverés, {2} parancs, {3} hibás)',fmt(ex.rx||0),fmt(ex.hb_rx||0),fmt(ex.cmd_rx||0),fmt(ex.rx_bad||0))],
+      [T('Küldött'),T('{0} keret ({1} sikertelen), {2} képesség, {3} nyugta',fmt(ex.tx||0),fmt(ex.tx_fail||0),fmt(ex.caps_sent||0),fmt(ex.acks||0))],
+      [T('Utolsó nyugta'),ex.acks?`0x${(ex.last_cmd>>>0).toString(16).toUpperCase().padStart(2,'0')}: ${ACK[ex.last_ack]!=null?T(ACK[ex.last_ack]):'?'}${ex.last_ack===1?T(' (ok {0})',ex.last_reason):''}`:'–']]);
+    $('spdInfo').innerHTML=kv([[T('Használt forrás'),esc(st.speed_valid?st.speed_src:T('nincs jel'))+(st.speed_fallback?T(' (tartalék)'):'')],
+      [T('Sebesség'),fmt(st.speed,1)+' km/h'],[T('Kerékjeladó'),fmt(st.wheel_kmh,1)+' km/h ('+fmt(st.wheel_hz,1)+' Hz)'],
+      [T('GPS / ISOBUS referencia'),st.ref_kmh>=0?fmt(st.ref_kmh,1)+' km/h':'–'],[T('Csúszás (kerék – GPS)'),st.slip>=0?fmt(st.slip,1)+' %':'–']]);
+    $('isoInfo').innerHTML=kv([[T('Címfoglalás'),iso.claimed?`<span class="badge ok">0x${(iso.address>>>0).toString(16).toUpperCase().padStart(2,'0')}</span>`:yes(false)],
+      [T('VT felismerve'),yes(iso.vt_found)],[T('VT kapcsolat / pool'),yes(iso.vt_connected)],
+      [T('VT nyelve / pool nyelve'),(iso.vt_lang?esc(iso.vt_lang):T('nem küldött'))+' / '+(iso.pool_ready?esc(iso.pool_lang||''):T('várakozik'))],
+      [T('VT méret'),iso.vt_connected?`${iso.vt_w}×${iso.vt_h} px, softkey ${iso.sk_w}×${iso.sk_h}`:'–'],
+      [T('VT verzió / gombok'),iso.vt_connected?T('VT{0} · {1} fizikai, {2} virtuális',iso.vt_version,iso.phys_keys,iso.virt_keys):'–'],
+      [T('VT oldal'),esc(iso.page)],[T('VT parancsok'),T('{0} küldve, {1} sikertelen',fmt(iso.vt_sent),fmt(iso.vt_failed))],
+      [T('TC felismerve'),yes(iso.tc_found)],[T('TC kapcsolat'),yes(iso.tc_connected)],[T('DDOP feltöltések'),fmt(iso.ddop_uploads)]]);
+    const cont=v=>v?T('zárt'):T('nyitott');
+    $('ioInfo').innerHTML=kv([[T('Kerékjeladó'),`${fmt(st.wheel_hz,1)} Hz · ${fmt(io.pulses?.wheel)} imp`],[T('Turbina'),`${fmt(st.fan_rpm)} 1/min · ${fmt(io.pulses?.fan)} imp`],
+      [T('Adagoló jeladók'),`${fmt(st.meter[0].rpm,1)} / ${fmt(st.meter[1].rpm,1)} 1/min · ${fmt(io.pulses?.meter1)} / ${fmt(io.pulses?.meter2)} imp`+((io.glitches?.meter1||io.glitches?.meter2)?T(' · eldobott tüske: {0} / {1}',fmt(io.glitches.meter1),fmt(io.glitches.meter2)):'')],[T('Munkakapcsoló'),`${cont(st.work_contact)} → ${st.work_down?T('LENT'):T('FENT')}`],
+      [T('Tartály kapcsolók'),`${cont(st.hopper_contact[0])} / ${cont(st.hopper_contact[1])}`],
+      [T('Kuplung kimenet 1 / 2'),`${onoff(st.clutch_level)} ${onoff(st.clutch2_level)}`],[T('Motor PWM 1 / 2'),`${fmt(st.pwm1,1)} / ${fmt(st.pwm2,1)} %`],
+      [T('Lámpa 1 / 2'),`${onoff(st.lamp1_level)} ${onoff(st.lamp2_level)}`],[T('Terelőszelep'),onoff(st.valve_level)],[T('Hűtőventilátor'),onoff(st.cooler_level)],
+      [T('I/O bővítő'),yes(io.expander)],['ADS1115',io.ads?`A0–A3: ${(io.ads_v||[]).map(v=>fmt(v,2)).join(' / ')} V`:yes(false)],
+      ['DS18B20',io.has?.temp?T('{0} db',fmt(io.ds18b20)):badge('',TN('nincs a panelen'))],
+      ['HX711',io.has?.scale?yes(io.hx711):badge('',TN('nincs a panelen'))],
+      [T('Leforgató gomb (IN8)'),cont(st.crank_button)],[T('Hűtő irányváltó relé'),onoff(st.cooler_rev_level)],[T('Hangjelző'),onoff(st.buzzer)],
+      [T('Motoros hajtás'),io.has?.motor?yes(true):badge('',TN('nincs a panelen'))]]);
+    $('isoInfo').innerHTML+=kv([[T('Indulás'),iso.started?T('elindult'):iso.start_in>0?T('késleltetve, még {0} s',fmt(iso.start_in)):T('nem fut')],[T('Ismételt bejelentkezés / újracsatlakozás'),`${fmt(iso.announces)} / ${fmt(iso.reconnects)}`]])}
   if(activeTab==='system'){
     $('pinBoard').textContent=io.board||hw.board||'–';
-    $('pinRows').innerHTML=(io.pins||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">A panel lábkiosztása itt nem érhető el (demó).</td></tr>';
-    $('hwInfo').innerHTML=kv([['Panel',esc(hw.board||'–')],['CAN',esc(hw.can_state||'–')+` · TEC ${hw.tec??'–'} / REC ${hw.rec??'–'}`],
-      ['Buszhibák',fmt(hw.bus_errors)],['Object pool',fmt(hw.pool)+' bájt'],
-      ['Szabad memória',hw.heap?`${fmt(hw.heap/1024)} kB (min ${fmt(hw.heap_min/1024)} kB)`:'–'],['Mentések',`${fmt(hw.saves)} beállítás, ${fmt(hw.saves_p)} számláló`],
-      ['Üzemidő',fmt(st.uptime/60)+' perc']]);
+    $('pinRows').innerHTML=(io.pins||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td></tr>`).join('')||`<tr><td colspan="3" class="muted">${T('A panel lábkiosztása itt nem érhető el (demó).')}</td></tr>`;
+    $('hwInfo').innerHTML=kv([[T('Panel'),esc(hw.board||'–')],['CAN',esc(hw.can_state||'–')+` · TEC ${hw.tec??'–'} / REC ${hw.rec??'–'}`],
+      [T('Buszhibák'),fmt(hw.bus_errors)],['Object pool',T('{0} bájt',fmt(hw.pool))],
+      [T('Szabad memória'),hw.heap?`${fmt(hw.heap/1024)} kB (min ${fmt(hw.heap_min/1024)} kB)`:'–'],[T('Mentések'),T('{0} beállítás, {1} számláló',fmt(hw.saves),fmt(hw.saves_p))],
+      [T('Üzemidő'),T('{0} perc',fmt(st.uptime/60))]]);
     $('fwInfo').textContent=`Firmware: ${S.fw||'–'} · Wi-Fi: ${S.ssid||'–'}`}}
 function setIfIdle(id,v){const el=$(id);if(document.activeElement!==el)el.value=v}
 
 async function refresh(){
   if(busy)return;busy=true;
-  try{S=await getJSON('/api/state');render()}catch(e){$('pillVt').textContent='Nincs kapcsolat';$('pillVt').className='pill bad'}
+  try{S=await getJSON('/api/state');
+    // a vezérlő nyelve változott (terminál nyelve / Nyelv beállítás): statikus szövegek, beállítások, növények újra
+    if(S.lang&&applyLang(S.lang)){await loadSchema().catch(()=>{});await loadCrops()}
+    render()}catch(e){$('pillVt').textContent=T('Nincs kapcsolat');$('pillVt').className='pill bad'}
   finally{busy=false}}
-async function loadLog(){try{const l=await getJSON('/api/logs');$('log').textContent=l.map(e=>String(e.ms).padStart(9)+'  '+e.level.padEnd(5)+'  '+e.message).join('\n')||'Üres'}catch(e){$('log').textContent='A napló nem érhető el'}}
-async function importConfig(){const f=$('importFile').files[0];if(!f){toast('Válassz fájlt');return}
+async function loadLog(){try{const l=await getJSON('/api/logs');$('log').textContent=l.map(e=>String(e.ms).padStart(9)+'  '+e.level.padEnd(5)+'  '+e.message).join('\n')||T('Üres')}catch(e){$('log').textContent=T('A napló nem érhető el')}}
+async function importConfig(){const f=$('importFile').files[0];if(!f){toast(T('Válassz fájlt'));return}
   const text=await f.text();const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:text});
-  const j=await r.json().catch(()=>({}));toast(r.ok?`Importálva: ${j.applied} beállítás`:(j.error||'Hiba'));loadConfig()}
-async function ota(){const f=$('otaFile').files[0];if(!f){toast('Válassz OTA .bin fájlt');return}
-  if(!/\.bin$/i.test(f.name)||/FULL/i.test(f.name)){toast('Csak az OTA.bin tölthető fel');return}
-  if(!confirm(`Feltöltöd: ${f.name} (${fmt(f.size/1024)} kB)? Utána újraindul.`))return;
-  $('otaBtn').disabled=true;$('otaMsg').textContent='Feltöltés… ne kapcsold ki a tápot.';
+  const j=await r.json().catch(()=>({}));toast(r.ok?T('Importálva: {0} beállítás',j.applied):(j.error||T('Hiba')));loadConfig()}
+async function ota(){const f=$('otaFile').files[0];if(!f){toast(T('Válassz OTA .bin fájlt'));return}
+  if(!/\.bin$/i.test(f.name)||/FULL/i.test(f.name)){toast(T('Csak az OTA.bin tölthető fel'));return}
+  if(!confirm(T('Feltöltöd: {0} ({1} kB)? Utána újraindul.',f.name,fmt(f.size/1024))))return;
+  $('otaBtn').disabled=true;$('otaMsg').textContent=T('Feltöltés… ne kapcsold ki a tápot.');
   try{const r=await fetch('/api/ota',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f});
-    const j=await r.json().catch(()=>({}));$('otaMsg').textContent=r.ok?(j.message||'Kész'):(j.error||'Hiba')}
-  catch(e){$('otaMsg').textContent='Hiba: '+e.message}finally{$('otaBtn').disabled=false}}
+    const j=await r.json().catch(()=>({}));$('otaMsg').textContent=r.ok?(j.message||T('Kész')):(j.error||T('Hiba'))}
+  catch(e){$('otaMsg').textContent=T('Hiba: {0}',e.message)}finally{$('otaBtn').disabled=false}}
 
-Promise.all([loadSchema(),loadCrops()]).then(refresh).catch(()=>{$('groups').textContent='A beállítások nem tölthetők be.'});
+// első betöltés: a nyelv az állapotból (a séma és a növények már a vezérlő nyelvén jönnek)
+getJSON('/api/state').then(s=>{if(s&&s.lang)applyLang(s.lang)}).catch(()=>{})
+  .then(()=>Promise.all([loadSchema(),loadCrops()])).then(refresh).catch(()=>{$('groups').textContent=T('A beállítások nem tölthetők be.')});
 setInterval(()=>{if(document.hidden)return;if(activeTab!=='settings'||!S)refresh()},800);
 setInterval(()=>{if(activeTab==='system'&&!document.hidden)loadLog()},4000);
 setInterval(()=>{if(activeTab!=='settings')loadConfig()},5000);

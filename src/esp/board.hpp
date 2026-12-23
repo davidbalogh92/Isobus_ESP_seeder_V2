@@ -5,6 +5,8 @@
 // DS18B20 hőmérők, ADS1115 (külső modul szintillesztővel), AgOpenGPS.
 //
 // Minden bemenet aktív alacsony: az optocsatoló / érintkező GND-re húz.
+#include "seeder/i18n.hpp"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -35,7 +37,7 @@ enum class Expander : std::uint8_t { None, PCA9555, TCA9554, PCA9685 };
 // FONTOS: a GPIO45 (strapping) a W5500 INT-re kötött → a flash VDD_SPI eFuse-t 3,3 V-ra kell égetni
 // az első feltöltés előtt (docs/HARDVER_RCV17_HU.md).
 #if defined(SEEDER_BOARD_RCV17)
-constexpr const char *NAME = "ESP32S3 RCv1.7 (16 MB, PSRAM nélkül)";
+constexpr const char *NAME = TRN("ESP32S3 RCv1.7 (16 MB, PSRAM nélkül)");
 constexpr std::size_t LOG_LINES = 48;                // webes napló: PSRAM nélkül kevesebb sor (≈ 8 kB)
 constexpr int CAN_TX_GPIO = 17;
 constexpr int CAN_RX_GPIO = 16;                     // MCP2562, 120 Ω lezárás jumperrel
@@ -75,30 +77,30 @@ struct PinInfo {
     const char *note;
 };
 constexpr PinInfo PINMAP[] = {
-    {"CAN TX / RX – GPIO17 / GPIO16", "ISOBUS (250 kbit/s), Keya motorok, külső kijelző", "P3 sorkapocs: 1 CAN_L, 2 CAN_H; 120 Ω: H3 jumper (meglévő buszon nyitva)"},
-    {"FLOW1 – GPIO21", "1. adagoló: motorenkóder (vagy tengelyjeladó)", "optós bemenet"},
-    {"FLOW2 – GPIO47", "2. adagoló: motorenkóder (vagy tengelyjeladó)", "optós bemenet"},
-    {"MOT9 – IN2 GPIO5 / IN1 GPIO4", "1. adagolómotor (TB67H451)", "Motorvezérlő = PWM + PWM; H2-n külső vezérlő: Cytron PWM + DIR, IBT-2 PWM + PWM"},
-    {"ZONE1 – IN2 GPIO15 / IN1 GPIO7", "2. adagolómotor (TB67H451)", "mint fent"},
-    {"GPIO13", "Cytron-engedélyező (régebbi panelek)", "elektromos hajtásnál magas"},
-    {"WORK1 – GPIO40", "Munkakapcsoló (gép lent)", "optós; NO vagy NC (beállítás)"},
-    {"BIN1 / BIN2 – GPIO42 / GPIO41", "1. / 2. tartály leürülésgátló", "optós; NO vagy NC (beállítás)"},
-    {"H4: GPIO1", "Kerékjeladó", "3,3 V-os láb: optocsatoló / feszültségosztó kell!"},
-    {"H4: GPIO2", "Turbina fordulat", "3,3 V-os láb: optocsatoló / feszültségosztó kell!"},
-    {"H26: GPIO9", "Leforgató nyomógomb (bekapcsoláskor 3 s: WiFi)", "GND-re záró gomb"},
-    {"H26: GPIO10", "DS18B20 hőmérők (olajhűtés, 2 db)", "3,3 V táp, 4,7 kΩ felhúzó a 3,3 V-ra"},
-    {"H26: GPIO11 / GPIO12", "HX711 DATA / CLOCK (leforgatási mérleg)", "a HX711 VCC/VDD 3,3 V-ról"},
-    {"PCA9685 kimenet 1 / 2 (1A–1B / 2A–2B)", "1. / 2. adagoló kuplung", "TB67H451: A = +, B = −; csatorna 0 / 2"},
-    {"PCA9685 kimenet 3", "Nyitás / nyomjelző terelőszelep", "csatorna 4"},
-    {"PCA9685 kimenet 4 / 5", "1. / 2. munkalámpa (állítható)", "csatorna 6 / 8"},
-    {"PCA9685 kimenet 6 / 7", "Olajhűtő ventilátor / irányváltó (visszafúvás)", "csatorna 10 / 12"},
-    {"PCA9685 kimenet 8", "Tartalék", "csatorna 14"},
-    {"I2C SDA8 / SCL18", "PCA9685 (0x40), ADS1115 (0x48), NAU7802 tartálymérleg (0x2A)", "400 kHz; a NAU7802 modul 3,3 V-ról"},
-    {"ADS1115 A0", "Nyomás (lenyomás)", "0–5 V"},
-    {"W5500: MISO37 MOSI35 SCLK36 CS38 INT45 RST48", "Ethernet", "AgOpenGPS, web, Windows-program"},
+    {TRN("CAN TX / RX – GPIO17 / GPIO16"), TRN("ISOBUS (250 kbit/s), Keya motorok, külső kijelző"), TRN("P3 sorkapocs: 1 CAN_L, 2 CAN_H; 120 Ω: H3 jumper (meglévő buszon nyitva)")},
+    {TRN("FLOW1 – GPIO21"), TRN("1. adagoló: motorenkóder (vagy tengelyjeladó)"), TRN("optós bemenet")},
+    {TRN("FLOW2 – GPIO47"), TRN("2. adagoló: motorenkóder (vagy tengelyjeladó)"), TRN("optós bemenet")},
+    {TRN("MOT9 – IN2 GPIO5 / IN1 GPIO4"), TRN("1. adagolómotor (TB67H451)"), TRN("Motorvezérlő = PWM + PWM; H2-n külső vezérlő: Cytron PWM + DIR, IBT-2 PWM + PWM")},
+    {TRN("ZONE1 – IN2 GPIO15 / IN1 GPIO7"), TRN("2. adagolómotor (TB67H451)"), TRN("mint fent")},
+    {TRN("GPIO13"), TRN("Cytron-engedélyező (régebbi panelek)"), TRN("elektromos hajtásnál magas")},
+    {TRN("WORK1 – GPIO40"), TRN("Munkakapcsoló (gép lent)"), TRN("optós; NO vagy NC (beállítás)")},
+    {TRN("BIN1 / BIN2 – GPIO42 / GPIO41"), TRN("1. / 2. tartály leürülésgátló"), TRN("optós; NO vagy NC (beállítás)")},
+    {TRN("H4: GPIO1"), TRN("Kerékjeladó"), TRN("3,3 V-os láb: optocsatoló / feszültségosztó kell!")},
+    {TRN("H4: GPIO2"), TRN("Turbina fordulat"), TRN("3,3 V-os láb: optocsatoló / feszültségosztó kell!")},
+    {TRN("H26: GPIO9"), TRN("Leforgató nyomógomb (bekapcsoláskor 3 s: WiFi)"), TRN("GND-re záró gomb")},
+    {TRN("H26: GPIO10"), TRN("DS18B20 hőmérők (olajhűtés, 2 db)"), TRN("3,3 V táp, 4,7 kΩ felhúzó a 3,3 V-ra")},
+    {TRN("H26: GPIO11 / GPIO12"), TRN("HX711 DATA / CLOCK (leforgatási mérleg)"), TRN("a HX711 VCC/VDD 3,3 V-ról")},
+    {TRN("PCA9685 kimenet 1 / 2 (1A–1B / 2A–2B)"), TRN("1. / 2. adagoló kuplung"), TRN("TB67H451: A = +, B = −; csatorna 0 / 2")},
+    {TRN("PCA9685 kimenet 3"), TRN("Nyitás / nyomjelző terelőszelep"), TRN("csatorna 4")},
+    {TRN("PCA9685 kimenet 4 / 5"), TRN("1. / 2. munkalámpa (állítható)"), TRN("csatorna 6 / 8")},
+    {TRN("PCA9685 kimenet 6 / 7"), TRN("Olajhűtő ventilátor / irányváltó (visszafúvás)"), TRN("csatorna 10 / 12")},
+    {TRN("PCA9685 kimenet 8"), TRN("Tartalék"), TRN("csatorna 14")},
+    {TRN("I2C SDA8 / SCL18"), TRN("PCA9685 (0x40), ADS1115 (0x48), NAU7802 tartálymérleg (0x2A)"), TRN("400 kHz; a NAU7802 modul 3,3 V-ról")},
+    {TRN("ADS1115 A0"), TRN("Nyomás (lenyomás)"), TRN("0–5 V")},
+    {TRN("W5500: MISO37 MOSI35 SCLK36 CS38 INT45 RST48"), TRN("Ethernet"), TRN("AgOpenGPS, web, Windows-program")},
 };
 #else
-constexpr const char *NAME = "Waveshare ESP32-S3-ETH-8DI-8RO-C (16 MB)";
+constexpr const char *NAME = TRN("Waveshare ESP32-S3-ETH-8DI-8RO-C (16 MB)");
 constexpr std::size_t LOG_LINES = 120;               // webes napló (≈ 20 kB)
 constexpr int CAN_TX_GPIO = 17;
 constexpr int CAN_RX_GPIO = 18;
@@ -139,33 +141,33 @@ struct PinInfo {
     const char *note;       ///< bekötés, megjegyzés
 };
 constexpr PinInfo PINMAP[] = {
-    {"CAN TX / RX – GPIO17 / GPIO18", "ISOBUS (250 kbit/s)", "beépített adó-vevő (-C változat)"},
-    {"IN1 – GPIO4", "Kerékjeladó", "optós bemenet, 5–36 V jel / zárás"},
-    {"IN2 – GPIO5", "Turbina fordulat", "optós bemenet"},
-    {"IN3 – GPIO6", "1. adagoló: tengelyjeladó vagy motorenkóder", "optós bemenet"},
-    {"IN4 – GPIO7", "2. adagoló: tengelyjeladó vagy motorenkóder", "optós bemenet"},
-    {"IN5 – GPIO8", "Munkakapcsoló (gép lent)", "NO vagy NC (beállítás)"},
-    {"IN6 – GPIO9", "1. tartály leürülésgátló", "NO vagy NC (beállítás)"},
-    {"IN7 – GPIO10", "2. tartály leürülésgátló", "NO vagy NC (beállítás)"},
-    {"IN8 – GPIO11", "Leforgató nyomógomb a gépen", "NO gomb (beállítás: Kapcsolók)"},
-    {"Relé 1", "1. adagoló kuplung", "TCA9554 P0"},
-    {"Relé 2", "2. adagoló kuplung", "TCA9554 P1"},
-    {"Relé 3", "Nyitás / nyomjelző terelőszelep", "TCA9554 P2"},
-    {"Relé 4", "1. munkalámpa", "TCA9554 P3"},
-    {"Relé 5", "2. munkalámpa", "TCA9554 P4"},
-    {"Relé 6", "Hűtőventilátor", "TCA9554 P5"},
-    {"Relé 7", "Hűtőventilátor irányváltó (visszafúvás)", "TCA9554 P6 – motor polaritásváltó / hidraulika"},
-    {"Relé 8", "Tartalék", "TCA9554 P7"},
-    {"GPIO47", "1. adagolómotor PWM (IBT-2: RPWM)", "Cytron / Pololu: PWM · IBT-2: RPWM, R_EN+L_EN 5 V-ra"},
-    {"GPIO48", "2. adagolómotor PWM (IBT-2: RPWM)", "mint fent, 2. motor"},
-    {"GPIO21", "1. motor DIR (PWM+DIR) / LPWM (IBT-2)", "csak irányváltós bekötésnél"},
-    {"GPIO45", "2. motor DIR (PWM+DIR) / LPWM (IBT-2)", "indításkor nem húzhatja fel semmi (strapping láb)"},
-    {"GPIO1 / GPIO2", "HX711 DATA / CLOCK (leforgatási mérleg)", "3,3 V táp"},
-    {"GPIO3", "DS18B20 hőmérők (1-Wire)", "4,7 kΩ felhúzó a 3,3 V-ra"},
-    {"I2C SDA42 / SCL41", "TCA9554 relék (0x20), ADS1115 (0x48), NAU7802 tartálymérleg (0x2A)", "ADS1115: külső modul szintillesztővel; NAU7802 3,3 V-ról"},
-    {"ADS1115 A0 / A1–A2 / A3", "Nyomás / motoráram / tartalék", "0–5 V"},
-    {"GPIO12–16 (belső)", "W5500 Ethernet (INT, MOSI, MISO, SCLK, CS)", "AgOpenGPS / AgIO hálózat"},
-    {"GPIO46", "Hangjelző (a panelen)", "leforgatás: fordulatonként rövid, célnál hosszú"},
+    {TRN("CAN TX / RX – GPIO17 / GPIO18"), TRN("ISOBUS (250 kbit/s)"), TRN("beépített adó-vevő (-C változat)")},
+    {TRN("IN1 – GPIO4"), TRN("Kerékjeladó"), TRN("optós bemenet, 5–36 V jel / zárás")},
+    {TRN("IN2 – GPIO5"), TRN("Turbina fordulat"), TRN("optós bemenet")},
+    {TRN("IN3 – GPIO6"), TRN("1. adagoló: tengelyjeladó vagy motorenkóder"), TRN("optós bemenet")},
+    {TRN("IN4 – GPIO7"), TRN("2. adagoló: tengelyjeladó vagy motorenkóder"), TRN("optós bemenet")},
+    {TRN("IN5 – GPIO8"), TRN("Munkakapcsoló (gép lent)"), TRN("NO vagy NC (beállítás)")},
+    {TRN("IN6 – GPIO9"), TRN("1. tartály leürülésgátló"), TRN("NO vagy NC (beállítás)")},
+    {TRN("IN7 – GPIO10"), TRN("2. tartály leürülésgátló"), TRN("NO vagy NC (beállítás)")},
+    {TRN("IN8 – GPIO11"), TRN("Leforgató nyomógomb a gépen"), TRN("NO gomb (beállítás: Kapcsolók)")},
+    {TRN("Relé 1"), TRN("1. adagoló kuplung"), TRN("TCA9554 P0")},
+    {TRN("Relé 2"), TRN("2. adagoló kuplung"), TRN("TCA9554 P1")},
+    {TRN("Relé 3"), TRN("Nyitás / nyomjelző terelőszelep"), TRN("TCA9554 P2")},
+    {TRN("Relé 4"), TRN("1. munkalámpa"), TRN("TCA9554 P3")},
+    {TRN("Relé 5"), TRN("2. munkalámpa"), TRN("TCA9554 P4")},
+    {TRN("Relé 6"), TRN("Hűtőventilátor"), TRN("TCA9554 P5")},
+    {TRN("Relé 7"), TRN("Hűtőventilátor irányváltó (visszafúvás)"), TRN("TCA9554 P6 – motor polaritásváltó / hidraulika")},
+    {TRN("Relé 8"), TRN("Tartalék"), TRN("TCA9554 P7")},
+    {TRN("GPIO47"), TRN("1. adagolómotor PWM (IBT-2: RPWM)"), TRN("Cytron / Pololu: PWM · IBT-2: RPWM, R_EN+L_EN 5 V-ra")},
+    {TRN("GPIO48"), TRN("2. adagolómotor PWM (IBT-2: RPWM)"), TRN("mint fent, 2. motor")},
+    {TRN("GPIO21"), TRN("1. motor DIR (PWM+DIR) / LPWM (IBT-2)"), TRN("csak irányváltós bekötésnél")},
+    {TRN("GPIO45"), TRN("2. motor DIR (PWM+DIR) / LPWM (IBT-2)"), TRN("indításkor nem húzhatja fel semmi (strapping láb)")},
+    {TRN("GPIO1 / GPIO2"), TRN("HX711 DATA / CLOCK (leforgatási mérleg)"), TRN("3,3 V táp")},
+    {TRN("GPIO3"), TRN("DS18B20 hőmérők (1-Wire)"), TRN("4,7 kΩ felhúzó a 3,3 V-ra")},
+    {TRN("I2C SDA42 / SCL41"), TRN("TCA9554 relék (0x20), ADS1115 (0x48), NAU7802 tartálymérleg (0x2A)"), TRN("ADS1115: külső modul szintillesztővel; NAU7802 3,3 V-ról")},
+    {TRN("ADS1115 A0 / A1–A2 / A3"), TRN("Nyomás / motoráram / tartalék"), TRN("0–5 V")},
+    {TRN("GPIO12–16 (belső)"), TRN("W5500 Ethernet (INT, MOSI, MISO, SCLK, CS)"), TRN("AgOpenGPS / AgIO hálózat")},
+    {TRN("GPIO46"), TRN("Hangjelző (a panelen)"), TRN("leforgatás: fordulatonként rövid, célnál hosszú")},
 };
 
 #endif

@@ -1,3 +1,4 @@
+using SeederVT.Core;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Globalization;
@@ -99,7 +100,7 @@ public sealed class VtView : Control
         catch (Exception ex)
         {
             using var f = new Font("Segoe UI", 12, GraphicsUnit.Pixel);
-            g.DrawString("Rajzolási hiba: " + ex.Message, f, Brushes.Red, 10, 10);
+            g.DrawString(L.T("Rajzolási hiba: {0}", ex.Message), f, Brushes.Red, 10, 10);
         }
         g.Restore(state);
 

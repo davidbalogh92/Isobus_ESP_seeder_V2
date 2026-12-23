@@ -89,6 +89,18 @@ def render() -> str:
     vg = [{"id": g, "label": fix(lab), "pages": [{"id": pg, "title": fix(titles[pg])} for pg in pages]}
           for g, lab, _ic, pages in pd.VT_GROUPS]
     w(f"constexpr const char *VT_GROUPS_JSON = {c_str(_json.dumps(vg, ensure_ascii=False, separators=(',', ':')))};")
+    # ugyanez angolul (tools/i18n): a firmware a felület nyelve szerint adja ki
+    import i18n as _i18n
+
+    def en(t):
+        r = _i18n.lookup(t)
+        if r is None:
+            raise SystemExit(f"hiányzó angol fordítás (tools/i18n): {t!r}")
+        return r
+    vg_en = [{"id": g["id"], "label": en(g["label"]), "pages": [{"id": p["id"], "title": en(p["title"])} for p in g["pages"]]}
+             for g in vg]
+    w(f"constexpr const char *VT_GROUPS_JSON_EN = "
+      f"{c_str(_json.dumps(vg_en, ensure_ascii=False, separators=(',', ':')))};")
     w("")
     w("#ifdef SEEDER_PARAMS_IMPLEMENTATION")
     for i, p in enumerate(pd.P):

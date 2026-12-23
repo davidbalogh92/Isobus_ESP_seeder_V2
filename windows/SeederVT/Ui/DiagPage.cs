@@ -12,7 +12,7 @@ public sealed class DiagPage : UserControl
 {
     private readonly Link _link;
     private readonly ListView _list = new() { Dock = DockStyle.Fill };
-    private readonly TextBox _filter = new() { Width = 260, PlaceholderText = "Szűrés (pl. meter, aog, temp)" };
+    private readonly TextBox _filter = new() { Width = 260, PlaceholderText = L.N("Szűrés (pl. meter, aog, temp)") };
     private readonly Label _summary = new() { Dock = DockStyle.Top, AutoSize = false, Height = 112, Padding = new Padding(10) };
     private readonly Dictionary<string, (ListViewItem Item, string Value, DateTime Changed)> _rows = new();
     private bool _paused;
@@ -24,28 +24,28 @@ public sealed class DiagPage : UserControl
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Theme.Style(_list);
-        _list.Columns.Add("Mező", 360);
-        _list.Columns.Add("Érték", 320);
-        _list.Columns.Add("Változott", 140);
+        _list.Columns.Add(L.N("Mező"), 360);
+        _list.Columns.Add(L.N("Érték"), 320);
+        _list.Columns.Add(L.N("Változott"), 140);
         _summary.BackColor = Theme.Panel;
         _summary.ForeColor = Theme.Text;
 
         var bar = Theme.Bar();
         bar.Controls.Add(_filter);
-        var pause = Theme.Btn("Megállítás", (_, _) => { });
-        pause.Click += (_, _) => { _paused = !_paused; pause.Text = _paused ? "Folytatás" : "Megállítás"; };
+        var pause = Theme.Btn(L.N("Megállítás"), (_, _) => { });
+        pause.Click += (_, _) => { _paused = !_paused; pause.Text = _paused ? L.T("Folytatás") : L.T("Megállítás"); };
         bar.Controls.Add(pause);
-        bar.Controls.Add(Theme.Btn("Riasztások nyugtázása", async (_, _) => await _link.Cmd("ack")));
-        bar.Controls.Add(Theme.Btn("ISOBUS újracsatlakozás", async (_, _) =>
+        bar.Controls.Add(Theme.Btn(L.N("Riasztások nyugtázása"), async (_, _) => await _link.Cmd("ack")));
+        bar.Controls.Add(Theme.Btn(L.N("ISOBUS újracsatlakozás"), async (_, _) =>
         {
-            if (MessageBox.Show(this, "Újra bejelentkezés a buszra, a VT és a TC kapcsolat újrakezdése. A vetés nem áll le. Folytatod?",
-                    "ISOBUS újracsatlakozás", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (MessageBox.Show(this, L.T("Újra bejelentkezés a buszra, a VT és a TC kapcsolat újrakezdése. A vetés nem áll le. Folytatod?"),
+                    L.T("ISOBUS újracsatlakozás"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 var r = await _link.Cmd("isobus_reconnect");
-                MessageBox.Show(this, r.Ok ? "Újracsatlakozás kérve." : r.Error, "ISOBUS");
+                MessageBox.Show(this, r.Ok ? L.T("Újracsatlakozás kérve.") : r.Error, "ISOBUS");
             }
         }));
-        bar.Controls.Add(Theme.Btn("Másolás a vágólapra", (_, _) =>
+        bar.Controls.Add(Theme.Btn(L.N("Másolás a vágólapra"), (_, _) =>
         {
             if (_link.State != null) Clipboard.SetText(_link.State.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
         }));
@@ -53,7 +53,7 @@ public sealed class DiagPage : UserControl
 
         // AUX-N próba: a joystick gombjait helyettesíti (lenyomva tartva = gomb nyomva, felengedve = elengedve)
         var auxBar = Theme.Bar();
-        auxBar.Controls.Add(Theme.Lbl("AUX-N próba:"));
+        auxBar.Controls.Add(Theme.Lbl(L.N("AUX-N próba:")));
         for (int i = 0; i < AuxNames.Length; ++i)
         {
             int id = 29000 + i;
@@ -73,8 +73,9 @@ public sealed class DiagPage : UserControl
     // a pool AUX funkcióinak sorrendje (tools/pool/generate_pool.py: AUX_FUNCS, ID 29000-től)
     private static readonly string[] AuxNames =
     {
-        "Vetés BE/KI", "Adagoló 1", "Adagoló 2", "Aut. szakasz", "Előírt +", "Előírt −", "Előírt 100%",
-        "Leforgatás (tartva)", "Lámpa 1", "Lámpa 2", "Szelep", "Visszafúvás", "Nyugtázás",
+        L.N("Vetés BE/KI"), L.N("Adagoló 1"), L.N("Adagoló 2"), L.N("Aut. szakasz"), L.N("Előírt +"), L.N("Előírt −"),
+        L.N("Előírt 100%"), L.N("Leforgatás (tartva)"), L.N("Lámpa 1"), L.N("Lámpa 2"), L.N("Szelep"), L.N("Visszafúvás"),
+        L.N("Nyugtázás"),
     };
 
     private System.Windows.Forms.Timer? _auxHeld;
@@ -102,18 +103,23 @@ public sealed class DiagPage : UserControl
         var iso = st["isobus"];
         var aog = st.At("hw.aog");
         var aux = st["aux"];
-        string yn(bool v) => v ? "OK" : "nincs";
+        string yn(bool v) => v ? "OK" : L.T("nincs");
+        var start = iso.B("started") ? L.T("elindult") : iso.D("start_in") > 0 ? L.T("még {0:F0} s", iso.D("start_in")) : L.T("nem fut");
+        var aogText = aog == null ? "—" : !aog.B("enabled") ? L.T("kikapcsolva") : aog.B("connected") ? L.T("kapcsolódva") : L.T("nincs forgalom");
         _summary.Text =
-            $"Vezérlő: {st.S("fw")} · {st.S("hw.board")} · üzemidő {s.D("uptime") / 60:F0} perc · válaszidő {_link.LatencyMs:F0} ms · " +
-            $"lekérdezés {_link.Polls} (hiba {_link.Errors})\n" +
-            $"ISOBUS: cím {(iso.B("claimed") ? "0x" + iso.I("address").ToString("X2") : "—")} · VT {yn(iso.B("vt_connected"))} · " +
-            $"TC {yn(iso.B("tc_connected"))} · indulás: {(iso.B("started") ? "elindult" : iso.D("start_in") > 0 ? $"még {iso.D("start_in"):F0} s" : "nem fut")} · " +
-            $"bejelentkezés/újracsatl. {iso.I("announces")}/{iso.I("reconnects")} · CAN {st.S("hw.can_state")}\n" +
-            $"AgOpenGPS: {(aog == null ? "—" : !aog.B("enabled") ? "kikapcsolva" : aog.B("connected") ? "kapcsolódva" : "nincs forgalom")} · " +
-            $"IP {aog.S("ip", "—")} · sebesség {s.S("speed_src")} {s.D("speed"):F1} km/h · kerék {s.D("wheel_kmh"):F1} · GPS " +
-            $"{(s.D("ref_kmh", -1) >= 0 ? s.D("ref_kmh").ToString("F1") : "—")} · csúszás {(s.D("slip", -1) >= 0 ? s.D("slip").ToString("F1") + " %" : "—")}\n" +
-            $"AUX-N (joystick): {aux.I("functions")} funkció · {aux.I("devices")} eszköz, {aux.I("assigned")} hozzárendelés · " +
-            $"gombjelzés {aux.I("events")}, művelet {aux.I("actions")} · mentés {aux.I("stores")} · hiba {aux.I("failures")}" +
+            L.T("Vezérlő: {0} · {1} · üzemidő {2:F0} perc · válaszidő {3:F0} ms · lekérdezés {4} (hiba {5})",
+                st.S("fw"), st.S("hw.board"), s.D("uptime") / 60, _link.LatencyMs, _link.Polls, _link.Errors) + "\n" +
+            L.T("ISOBUS: cím {0} · VT {1} · TC {2} · indulás: {3} · bejelentkezés/újracsatl. {4}/{5} · CAN {6}",
+                iso.B("claimed") ? "0x" + iso.I("address").ToString("X2") : "—", yn(iso.B("vt_connected")),
+                yn(iso.B("tc_connected")), start, iso.I("announces"), iso.I("reconnects"), st.S("hw.can_state")) +
+            L.T(" · VT nyelve: {0}, pool: {1}", iso.S("vt_lang", "—"), iso.B("pool_ready") ? iso.S("pool_lang") : "—") + "\n" +
+            L.T("AgOpenGPS: {0} · IP {1} · sebesség {2} {3:F1} km/h · kerék {4:F1} · GPS {5} · csúszás {6}", aogText,
+                aog.S("ip", "—"), s.S("speed_src"), s.D("speed"), s.D("wheel_kmh"),
+                s.D("ref_kmh", -1) >= 0 ? s.D("ref_kmh").ToString("F1") : "—",
+                s.D("slip", -1) >= 0 ? s.D("slip").ToString("F1") + " %" : "—") + "\n" +
+            L.T("AUX-N (joystick): {0} funkció · {1} eszköz, {2} hozzárendelés · gombjelzés {3}, művelet {4} · mentés {5} · hiba {6}",
+                aux.I("functions"), aux.I("devices"), aux.I("assigned"), aux.I("events"), aux.I("actions"), aux.I("stores"),
+                aux.I("failures")) +
             (aux.I("failures") > 0 ? $" (0x{aux.I("last_failure"):X})" : "");
 
         var flat = new List<(string, string)>();

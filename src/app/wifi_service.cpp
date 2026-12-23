@@ -2,6 +2,9 @@
 
 #include <cmath>
 #include <cstdio>
+#include "seeder/i18n.hpp"
+
+using seeder::tr;
 
 namespace app {
 namespace {
@@ -16,9 +19,9 @@ void WifiService::set_driver(std::function<void(bool)> d) {
 const char *WifiService::source_name(Source s) {
     switch (s) {
     case Source::Vt: return "VT";
-    case Source::Display: return "külső kijelző";
+    case Source::Display: return tr("külső kijelző");
     case Source::Web: return "web";
-    case Source::Input: return "leforgató gomb";
+    case Source::Input: return tr("leforgató gomb");
     }
     return "?";
 }
@@ -48,7 +51,7 @@ WifiService::Result WifiService::request(bool on, Source src) {
             if (ota_) r = Result::BusyOta;
             else {
                 last_src_ = src;
-                last_off_reason_ = "kézi";
+                last_off_reason_ = tr("kézi");
                 apply(false);
             }
         }
@@ -83,7 +86,7 @@ void WifiService::tick(float dt_s, bool work_active, int clients, bool ota_runni
         timeout_min_ = tmo;
         if (on_) {
             if (work_active_ && !ota_) {
-                last_off_reason_ = "munkakapcsoló";
+                last_off_reason_ = tr("munkakapcsoló");
                 apply(false);
             } else if (clients_ > 0 || ota_ || clients_ != prev_clients) {
                 // kliens / OTA alatt nem fogy, és a kliens távozásától indul újra a teljes idő
@@ -91,7 +94,7 @@ void WifiService::tick(float dt_s, bool work_active, int clients, bool ota_runni
             } else {
                 idle_left_s_ -= dt_s;
                 if (idle_left_s_ <= 0.0f) {
-                    last_off_reason_ = "tétlenség";
+                    last_off_reason_ = tr("tétlenség");
                     apply(false);
                 }
             }

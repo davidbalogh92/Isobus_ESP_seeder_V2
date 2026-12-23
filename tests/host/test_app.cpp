@@ -215,20 +215,21 @@ TEST(geo_picture_choice) {
 
 // ------------------------------------------------------------------ pool méretezés (HD12 javítás)
 namespace {
-std::vector<std::uint8_t> load_pool() {
-    std::ifstream f(SEEDER_POOL_FILE, std::ios::binary);
+// lang: 0 magyar, 1 angol pool (azonos objektumok, nyelvenként saját méretezési tábla)
+std::vector<std::uint8_t> load_pool(int lang = 0) {
+    std::ifstream f(lang ? SEEDER_POOL_FILE_EN : SEEDER_POOL_FILE, std::ios::binary);
     return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 }
 std::uint16_t rd16(const std::vector<std::uint8_t> &v, std::uint32_t o) {
     return static_cast<std::uint16_t>(v[o] | (v[o + 1] << 8));
 }
 // a softkey gyerekek: a kép (w×h × kf) a gomb közepén, és a gombon belül
-bool keys_fit(const std::vector<std::uint8_t> &p, unsigned kw, unsigned kh, int &n) {
+bool keys_fit(const std::vector<std::uint8_t> &p, const vt::PoolTables &tab, unsigned kw, unsigned kh, int &n) {
     const float kf = static_cast<float>(std::min(kw, kh)) / 80.0f;
     bool ok = true;
     n = 0;
-    for (std::uint32_t i = 0; i < vt::SCALE_ENTRY_COUNT; ++i) {
-        const auto &e = vt::SCALE_MAP[i];
+    for (std::uint32_t i = 0; i < tab.scale_count; ++i) {
+        const auto &e = tab.scale[i];
         if (e.kind != vt::SC_KEY_CHILD || !e.w) continue;
         ++n;
         const int x = rd16(p, e.offset), y = rd16(p, e.offset + 2);
@@ -241,86 +242,98 @@ bool keys_fit(const std::vector<std::uint8_t> &p, unsigned kw, unsigned kh, int 
 } // namespace
 
 TEST(pool_scaler_basic_120x80) {
-    const auto pool = load_pool();
-    CHECK(pool.size() > 1000);
-    if (pool.size() < 1000) return;
-    app::ScaleTarget t;
-    t.mask_px = 400;
-    t.key_w = 120;
-    t.key_h = 80;
-    const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), t);
-    CHECK(out.size() == pool.size());
-    int n = 0;
-    CHECK(keys_fit(out, 120, 80, n));
-    CHECK(n > 20);
-    // a maszk tartalma 400 px-en változatlan, a képszélesség 60 marad
-    for (std::uint32_t i = 0; i < vt::SCALE_ENTRY_COUNT; ++i) {
-        const auto &e = vt::SCALE_MAP[i];
-        if (e.kind == vt::SC_MASK_U16 || e.kind == vt::SC_MASK_I16 || e.kind == vt::SC_FONT)
-            CHECK(rd16(out, e.offset) == rd16(pool, e.offset));
-        if (e.kind == vt::SC_KEY_PIC_W) CHECK(rd16(out, e.offset) == e.w);
+    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+        const vt::PoolTables &tab = vt::POOL_TABLES[lang];
+        const auto pool = load_pool(lang);
+        CHECK(pool.size() > 1000);
+        if (pool.size() < 1000) continue;
+        app::ScaleTarget t;
+        t.mask_px = 400;
+        t.key_w = 120;
+        t.key_h = 80;
+        const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), tab, t);
+        CHECK(out.size() == pool.size());
+        int n = 0;
+        CHECK(keys_fit(out, tab, 120, 80, n));
+        CHECK(n > 20);
+        // a maszk tartalma 400 px-en változatlan, a képszélesség 60 marad
+        for (std::uint32_t i = 0; i < tab.scale_count; ++i) {
+            const auto &e = tab.scale[i];
+            if (e.kind == vt::SC_MASK_U16 || e.kind == vt::SC_MASK_I16 || e.kind == vt::SC_FONT)
+                CHECK(rd16(out, e.offset) == rd16(pool, e.offset));
+            if (e.kind == vt::SC_KEY_PIC_W) CHECK(rd16(out, e.offset) == e.w);
+        }
     }
 }
 
 TEST(pool_scaler_hd12_square_keys) {
-    const auto pool = load_pool();
-    CHECK(pool.size() > 1000);
-    if (pool.size() < 1000) return;
-    app::ScaleTarget t;
-    t.mask_px = 480;
-    t.key_w = 80;
-    t.key_h = 80;
-    const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), t);
-    int n = 0;
-    CHECK(keys_fit(out, 80, 80, n));
-    bool any_mask = false;
-    for (std::uint32_t i = 0; i < vt::SCALE_ENTRY_COUNT; ++i) {
-        const auto &e = vt::SCALE_MAP[i];
-        if (e.kind == vt::SC_KEY_PIC_W) CHECK(rd16(out, e.offset) == e.w);   // 80/80 → nem nő
-        if (e.kind == vt::SC_MASK_U16 && rd16(pool, e.offset) == 100) {
-            CHECK(rd16(out, e.offset) == 120);                                 // ×1,2
-            any_mask = true;
+    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+        const vt::PoolTables &tab = vt::POOL_TABLES[lang];
+        const auto pool = load_pool(lang);
+        CHECK(pool.size() > 1000);
+        if (pool.size() < 1000) continue;
+        app::ScaleTarget t;
+        t.mask_px = 480;
+        t.key_w = 80;
+        t.key_h = 80;
+        const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), tab, t);
+        int n = 0;
+        CHECK(keys_fit(out, tab, 80, 80, n));
+        bool any_mask = false;
+        for (std::uint32_t i = 0; i < tab.scale_count; ++i) {
+            const auto &e = tab.scale[i];
+            if (e.kind == vt::SC_KEY_PIC_W) CHECK(rd16(out, e.offset) == e.w);   // 80/80 → nem nő
+            if (e.kind == vt::SC_MASK_U16 && rd16(pool, e.offset) == 100) {
+                CHECK(rd16(out, e.offset) == 120);                                 // ×1,2
+                any_mask = true;
+            }
         }
+        CHECK(any_mask);
     }
-    CHECK(any_mask);
 }
 
 TEST(pool_scaler_small_and_wide_keys) {
-    const auto pool = load_pool();
-    CHECK(pool.size() > 1000);
-    if (pool.size() < 1000) return;
-    for (auto kw : {60u, 64u, 100u, 140u}) {
-        for (auto kh : {48u, 60u, 64u, 100u}) {
-            app::ScaleTarget t;
-            t.mask_px = 600;
-            t.key_w = kw;
-            t.key_h = kh;
-            const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), t);
-            int n = 0;
-            CHECK(keys_fit(out, kw, kh, n));
-            for (std::uint32_t i = 0; i < vt::SCALE_ENTRY_COUNT; ++i) {
-                const auto &e = vt::SCALE_MAP[i];
-                if (e.kind == vt::SC_KEY_PIC_W)
-                    CHECK(rd16(out, e.offset) == static_cast<std::uint16_t>(std::lround(e.w * std::min(kw, kh) / 80.0)));
+    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+        const vt::PoolTables &tab = vt::POOL_TABLES[lang];
+        const auto pool = load_pool(lang);
+        CHECK(pool.size() > 1000);
+        if (pool.size() < 1000) continue;
+        for (auto kw : {60u, 64u, 100u, 140u}) {
+            for (auto kh : {48u, 60u, 64u, 100u}) {
+                app::ScaleTarget t;
+                t.mask_px = 600;
+                t.key_w = kw;
+                t.key_h = kh;
+                const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), tab, t);
+                int n = 0;
+                CHECK(keys_fit(out, tab, kw, kh, n));
+                for (std::uint32_t i = 0; i < tab.scale_count; ++i) {
+                    const auto &e = tab.scale[i];
+                    if (e.kind == vt::SC_KEY_PIC_W)
+                        CHECK(rd16(out, e.offset) == static_cast<std::uint16_t>(std::lround(e.w * std::min(kw, kh) / 80.0)));
+                }
             }
         }
     }
 }
 
 TEST(pool_scaler_invalid_sizes_fall_back) {
-    const auto pool = load_pool();
-    CHECK(pool.size() > 1000);
-    if (pool.size() < 1000) return;
-    app::ScaleTarget t;
-    t.mask_px = 0;   // ismeretlen: tervezési méret
-    t.key_w = 0;
-    t.key_h = 0;
-    const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), t);
-    int n = 0;
-    CHECK(keys_fit(out, 80, 80, n));
-    // túl rövid pool: változatlan másolat, nincs túlírás
-    const auto shortp = app::scale_pool(pool.data(), 100, t);
-    CHECK(shortp.size() == 100 && std::memcmp(shortp.data(), pool.data(), 100) == 0);
+    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+        const vt::PoolTables &tab = vt::POOL_TABLES[lang];
+        const auto pool = load_pool(lang);
+        CHECK(pool.size() > 1000);
+        if (pool.size() < 1000) continue;
+        app::ScaleTarget t;
+        t.mask_px = 0;   // ismeretlen: tervezési méret
+        t.key_w = 0;
+        t.key_h = 0;
+        const auto out = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), tab, t);
+        int n = 0;
+        CHECK(keys_fit(out, tab, 80, 80, n));
+        // túl rövid pool: változatlan másolat, nincs túlírás
+        const auto shortp = app::scale_pool(pool.data(), 100, tab, t);
+        CHECK(shortp.size() == 100 && std::memcmp(shortp.data(), pool.data(), 100) == 0);
+    }
 }
 
 TEST(pool_scaler_fonts) {
@@ -359,7 +372,7 @@ TEST(virtual_terminal_without_can) {
     run_app(a, 0.5f);
     std::string j = vt_json(a);
     CHECK(has(j, "\"mask\":" + std::to_string(vt::DM_MAIN)));
-    CHECK(has(j, std::string("\"pool\":\"") + vt::POOL_VERSION + "\""));
+    CHECK(has(j, std::string("\"pool\":\"") + vt::POOL_VERSION_HU + "\""));
     // softkey: Beállítások (elengedéskor hat) → menü
     CHECK(a.virtual_vt_event("key", vt::K_MENU, 1, 0));
     CHECK(a.virtual_vt_event("key", vt::K_MENU, 0, 0));
@@ -397,58 +410,64 @@ TEST(virtual_screen_json_escapes_latin1) {
 }
 
 TEST(pool_scaler_vt2_replaces_aux_objects) {
-    const auto pool = load_pool();
-    CHECK(vt::AUX_OBJECT_COUNT == sizeof(vt::AUX_FUNCTIONS) / sizeof(vt::AUX_FUNCTIONS[0]));
-    if (pool.size() < 1000) return;
-    app::ScaleTarget t;
-    const auto vt3 = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), t);
-    t.aux_objects = false;
-    const auto vt2 = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), t);
-    CHECK(vt2.size() == pool.size());
-    for (std::uint32_t i = 0; i < vt::AUX_OBJECT_COUNT; ++i) {
-        const auto &a = vt::AUX_OBJECTS[i];
-        CHECK(vt3[a.offset + 2] == 31);
-        CHECK(rd16(vt3, a.offset) == vt::AUX_FUNCTIONS[i].id);
-        CHECK(vt2[a.offset + 2] == 22);                       // String Variable
-        CHECK(rd16(vt2, a.offset) == vt::AUX_FUNCTIONS[i].id); // az azonosító marad
-        CHECK(rd16(vt2, a.offset + 3) == a.len - 5u);
+    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+        const vt::PoolTables &tab = vt::POOL_TABLES[lang];
+        const auto pool = load_pool(lang);
+        CHECK(tab.aux_count == sizeof(vt::AUX_FUNCTIONS) / sizeof(vt::AUX_FUNCTIONS[0]));
+        if (pool.size() < 1000) continue;
+        app::ScaleTarget t;
+        const auto vt3 = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), tab, t);
+        t.aux_objects = false;
+        const auto vt2 = app::scale_pool(pool.data(), static_cast<std::uint32_t>(pool.size()), tab, t);
+        CHECK(vt2.size() == pool.size());
+        for (std::uint32_t i = 0; i < tab.aux_count; ++i) {
+            const auto &a = tab.aux[i];
+            CHECK(vt3[a.offset + 2] == 31);
+            CHECK(rd16(vt3, a.offset) == vt::AUX_FUNCTIONS[i].id);
+            CHECK(vt2[a.offset + 2] == 22);                       // String Variable
+            CHECK(rd16(vt2, a.offset) == vt::AUX_FUNCTIONS[i].id); // az azonosító marad
+            CHECK(rd16(vt2, a.offset + 3) == a.len - 5u);
+        }
+        // a többi bájt változatlan
+        std::size_t diff = 0;
+        for (std::size_t i = 0; i < vt2.size(); ++i) diff += vt2[i] != vt3[i];
+        CHECK(diff <= tab.aux_count * 12u);
     }
-    // a többi bájt változatlan
-    std::size_t diff = 0;
-    for (std::size_t i = 0; i < vt2.size(); ++i) diff += vt2[i] != vt3[i];
-    CHECK(diff <= vt::AUX_OBJECT_COUNT * 12u);
 }
 
 TEST(pool_scaler_chunks_match_whole_pool) {
-    // a feltöltés darabonként méretez (PSRAM nélkül nincs hely a teljes másolatnak): bármilyen darabolás
-    // pontosan az egészben méretezett poolt adja
-    const auto pool = load_pool();
-    if (pool.size() < 1000) return;
-    const auto size = static_cast<std::uint32_t>(pool.size());
-    std::vector<app::ScaleTarget> targets(3);
-    targets[0].mask_px = 480, targets[0].key_w = 60, targets[0].key_h = 60;
-    targets[1].mask_px = 800, targets[1].key_w = 120, targets[1].key_h = 80, targets[1].aux_objects = false;
-    targets[2].mask_px = 240, targets[2].key_w = 64, targets[2].key_h = 48;
-    targets[2].font_supported = [](std::uint8_t c) { return c <= 4; };
-    for (const auto &t : targets) {
-        const auto whole = app::scale_pool(pool.data(), size, t);
-        CHECK(whole.size() == pool.size());
-        CHECK(whole != pool);   // tényleg méretezett
-        for (std::uint32_t step : {1u, 3u, 7u, 112u, 1785u}) {
-            std::vector<std::uint8_t> got(size), buf(step);
-            bool ok = true;
-            for (std::uint32_t off = 0; off < size; off += step) {
-                const std::uint32_t n = std::min(step, size - off);
-                ok = ok && app::scale_pool_range(pool.data(), size, t, off, n, buf.data());
-                std::memcpy(got.data() + off, buf.data(), n);
+    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+        const vt::PoolTables &tab = vt::POOL_TABLES[lang];
+        // a feltöltés darabonként méretez (PSRAM nélkül nincs hely a teljes másolatnak): bármilyen darabolás
+        // pontosan az egészben méretezett poolt adja
+        const auto pool = load_pool(lang);
+        if (pool.size() < 1000) continue;
+        const auto size = static_cast<std::uint32_t>(pool.size());
+        std::vector<app::ScaleTarget> targets(3);
+        targets[0].mask_px = 480, targets[0].key_w = 60, targets[0].key_h = 60;
+        targets[1].mask_px = 800, targets[1].key_w = 120, targets[1].key_h = 80, targets[1].aux_objects = false;
+        targets[2].mask_px = 240, targets[2].key_w = 64, targets[2].key_h = 48;
+        targets[2].font_supported = [](std::uint8_t c) { return c <= 4; };
+        for (const auto &t : targets) {
+            const auto whole = app::scale_pool(pool.data(), size, tab, t);
+            CHECK(whole.size() == pool.size());
+            CHECK(whole != pool);   // tényleg méretezett
+            for (std::uint32_t step : {1u, 3u, 7u, 112u, 1785u}) {
+                std::vector<std::uint8_t> got(size), buf(step);
+                bool ok = true;
+                for (std::uint32_t off = 0; off < size; off += step) {
+                    const std::uint32_t n = std::min(step, size - off);
+                    ok = ok && app::scale_pool_range(pool.data(), size, tab, t, off, n, buf.data());
+                    std::memcpy(got.data() + off, buf.data(), n);
+                }
+                CHECK(ok);
+                CHECK(got == whole);
             }
-            CHECK(ok);
-            CHECK(got == whole);
         }
+        std::uint8_t b[8];
+        CHECK(!app::scale_pool_range(pool.data(), size, tab, targets[0], size - 4, 8, b));   // a poolon túl
+        CHECK(app::scale_pool_range(pool.data(), size, tab, targets[0], size - 8, 8, b));
     }
-    std::uint8_t b[8];
-    CHECK(!app::scale_pool_range(pool.data(), size, targets[0], size - 4, 8, b));   // a poolon túl
-    CHECK(app::scale_pool_range(pool.data(), size, targets[0], size - 8, 8, b));
 }
 
 TEST(aux_assignments_roundtrip) {

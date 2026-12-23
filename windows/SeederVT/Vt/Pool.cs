@@ -1,3 +1,4 @@
+using SeederVT.Core;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -186,7 +187,7 @@ public sealed class Pool
                     var raw = new byte[len];
                     Array.Copy(d, i, raw, 0, len); i += len;
                     SkipMacros(nm);
-                    if (format != 2) throw new InvalidDataException($"Kép {o.Id}: csak 8 bites kép támogatott");
+                    if (format != 2) throw new InvalidDataException(L.T("Kép {0}: csak 8 bites kép támogatott", o.Id));
                     o.Pixels = (opts & 0x04) != 0 ? Rle8(raw, o.W * o.H) : raw;
                     break;
                 }
@@ -219,7 +220,7 @@ public sealed class Pool
                     break;
                 }
                 default:
-                    throw new InvalidDataException($"Ismeretlen objektumtípus {(int)o.Type} (ID {o.Id}) – frissítsd a programot");
+                    throw new InvalidDataException(L.T("Ismeretlen objektumtípus {0} (ID {1}) – frissítsd a programot", (int)o.Type, o.Id));
             }
             p.Objects[o.Id] = o;
         }

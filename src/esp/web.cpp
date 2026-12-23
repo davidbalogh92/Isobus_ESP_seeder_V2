@@ -1,5 +1,6 @@
 #include "web.hpp"
 
+#include "seeder/i18n.hpp"
 #include "seeder/settings.hpp"
 
 #include "web_api.hpp"
@@ -28,6 +29,8 @@
 #include <new>
 #include <string>
 
+using seeder::tr;
+
 #ifndef SEEDER_FW_VERSION
 #define SEEDER_FW_VERSION "0.1.0-dev"
 #endif
@@ -35,6 +38,8 @@
 extern const char index_html_start[] asm("_binary_index_html_start");
 extern const char pool_bin_start[] asm("_binary_object_pool_iop_start");
 extern const char pool_bin_end[] asm("_binary_object_pool_iop_end");
+extern const char pool_en_bin_start[] asm("_binary_object_pool_en_iop_start");
+extern const char pool_en_bin_end[] asm("_binary_object_pool_en_iop_end");
 extern const char index_html_end[] asm("_binary_index_html_end");
 
 namespace web {
@@ -101,10 +106,12 @@ esp_err_t page_index(httpd_req_t *req) {
     return httpd_resp_send(req, index_html_start, len > 0 ? len - 1 : 0); // a TEXT beágyazás \0-t fűz a végére
 }
 
-/// A VT object pool (a Windows-program ugyanezt rajzolja ki, mint a terminál)
+/// A VT object pool a felület nyelvén (a Windows-program ugyanezt rajzolja ki, mint a terminál)
 esp_err_t api_pool(httpd_req_t *req) {
     httpd_resp_set_type(req, "application/octet-stream");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    if (seeder::lang() == seeder::Lang::En)
+        return httpd_resp_send(req, pool_en_bin_start, static_cast<ssize_t>(pool_en_bin_end - pool_en_bin_start));
     return httpd_resp_send(req, pool_bin_start, static_cast<ssize_t>(pool_bin_end - pool_bin_start));
 }
 
@@ -144,7 +151,7 @@ std::string hw_json() {
                   static_cast<unsigned long>(h.rx_missed), static_cast<unsigned long>(h.pool_size),
                   static_cast<unsigned long>(h.free_heap), static_cast<unsigned long>(h.min_free_heap),
                   static_cast<unsigned long>(h.saves_settings), static_cast<unsigned long>(h.saves_persistent),
-                  board::NAME);
+                  tr(board::NAME));
     return std::string(buf) + (h.io_json.empty() ? std::string("{}") : h.io_json) +
            ",\"aog\":" + (h.aog_json.empty() ? std::string("{}") : h.aog_json) + "}";
 }
@@ -154,7 +161,7 @@ esp_err_t api_generic(httpd_req_t *req) {
     std::string body;
     const bool profile = std::strncmp(req->uri, "/api/profile", 12) == 0;
     if (req->method == HTTP_POST && !read_body(req, body, profile ? 24576 : 8192) && !(profile && req->content_len == 0))
-        return send_error(req, "Hiányzó vagy túl nagy kérés");
+        return send_error(req, tr("Hiányzó vagy túl nagy kérés"));
     std::string path = req->uri;
     const std::size_t q = path.find('?');
     const bool download = q != std::string::npos && path.find("download", q) != std::string::npos;
@@ -241,18 +248,18 @@ esp_err_t api_ota(httpd_req_t *req) {
         const auto &st = shared->core.status();
         const bool elec = seeder::electric_drive(shared->core.settings());
         if (st.state == seeder::SowState::Sowing || st.state == seeder::SowState::Prefill)
-            return send_error(req, "Frissítés előtt állj meg / emeld ki a gépet (vetés folyik)!");
-        if (st.moving) return send_error(req, "Frissítés csak álló gépnél!");
-        if (elec && st.master) return send_error(req, "Frissítés előtt kapcsold KI a vetést!");
+            return send_error(req, tr("Frissítés előtt állj meg / emeld ki a gépet (vetés folyik)!"));
+        if (st.moving) return send_error(req, tr("Frissítés csak álló gépnél!"));
+        if (elec && st.master) return send_error(req, tr("Frissítés előtt kapcsold KI a vetést!"));
     }
     OtaGuard ota_guard;   // a WiFi szerviz mód OTA alatt nem kapcsol le
     const esp_partition_t *target = esp_ota_get_next_update_partition(nullptr);
     if (!target || req->content_len < 4096 || static_cast<std::size_t>(req->content_len) > target->size)
-        return send_error(req, "Érvénytelen OTA fájlméret");
+        return send_error(req, tr("Érvénytelen OTA fájlméret"));
     log("WARN", "OTA feltöltés indul (%u bájt)", static_cast<unsigned>(req->content_len));
     esp_ota_handle_t handle = 0;
     esp_err_t err = esp_ota_begin(target, OTA_SIZE_UNKNOWN, &handle);
-    if (err != ESP_OK) return send_error(req, "OTA indítás sikertelen");
+    if (err != ESP_OK) return send_error(req, tr("OTA indítás sikertelen"));
     std::array<char, 2048> buffer{};
     std::array<unsigned char, 36> prefix{};
     std::size_t prefix_count = 0;
@@ -288,12 +295,12 @@ esp_err_t api_ota(httpd_req_t *req) {
     if (err != ESP_OK || left != 0) {
         esp_ota_abort(handle);
         log("ERROR", "OTA hiba 0x%x, hiányzó %d bájt", err, left);
-        return send_error(req, "Hibás vagy nem OTA alkalmazás BIN (a FULL_0x0.bin ide nem tölthető fel)");
+        return send_error(req, tr("Hibás vagy nem OTA alkalmazás BIN (a FULL_0x0.bin ide nem tölthető fel)"));
     }
-    if (esp_ota_end(handle) != ESP_OK) return send_error(req, "A firmware kép ellenőrzése sikertelen");
-    if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(req, "Boot partíció váltás sikertelen");
+    if (esp_ota_end(handle) != ESP_OK) return send_error(req, tr("A firmware kép ellenőrzése sikertelen"));
+    if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(req, tr("Boot partíció váltás sikertelen"));
     log("INFO", "OTA kész, újraindítás");
-    send_json(req, "{\"ok\":true,\"message\":\"OTA sikeres, újraindulás...\"}");
+    send_json(req, std::string("{\"ok\":true,\"message\":\"") + tr("OTA sikeres, újraindulás...") + "\"}");
     xTaskCreate(delayed_restart, "ota_restart", 2048, nullptr, 4, nullptr);
     return ESP_OK;
 }

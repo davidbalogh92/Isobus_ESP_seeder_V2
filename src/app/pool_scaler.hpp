@@ -5,6 +5,8 @@
 //  * softkey-k és a working set jelölője: a kép mérete min(gomb szél., gomb mag.) / 80 arányban,
 //    a gomb közepére igazítva – így nem négyzetes vagy más arányú gombnál sem lóg ki.
 // A méretezendő mezők listáját a pool generátor adja (include/seeder/vt_scale.hpp).
+#include "seeder/vt_scale.hpp"
+
 #include <cstdint>
 #include <functional>
 #include <vector>
@@ -24,11 +26,13 @@ struct ScaleTarget {
 /// A méretezett pool [offset, offset + n) darabja buf-ba, a teljes másolat nélkül (a pool helyben, azonos
 /// hosszal módosul, így darabonként is előállítható). PSRAM nélküli panelen (RCv1.7) nincs hely a ~180 kB-os
 /// másolatnak, ezért a feltöltés ezt használja. Sérült táblánál az eredeti bájtokat adja; false: rossz tartomány.
-bool scale_pool_range(const std::uint8_t *pool, std::uint32_t size, const ScaleTarget &t, std::uint32_t offset,
-                      std::uint32_t n, std::uint8_t *buf);
+/// tab: a pool nyelvéhez tartozó tábla (vt::POOL_TABLES[nyelv]) – a szövegek hossza nyelvenként eltolja a mezőket.
+bool scale_pool_range(const std::uint8_t *pool, std::uint32_t size, const vt::PoolTables &tab, const ScaleTarget &t,
+                      std::uint32_t offset, std::uint32_t n, std::uint8_t *buf);
 
 /// A pool méretezett másolata (tesztekhez / egészben). Sérült táblánál az eredeti másolatát adja.
-std::vector<std::uint8_t> scale_pool(const std::uint8_t *pool, std::uint32_t size, const ScaleTarget &t);
+std::vector<std::uint8_t> scale_pool(const std::uint8_t *pool, std::uint32_t size, const vt::PoolTables &tab,
+                                     const ScaleTarget &t);
 
 /// A méretezett fontkód (0..14) a tervezési kódból és a maszk-arányból.
 std::uint8_t scale_font(std::uint8_t design_code, float factor, const std::function<bool(std::uint8_t)> &supported);

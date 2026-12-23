@@ -15,6 +15,8 @@ public sealed class AppSettings
     public int WindowW { get; set; } = 1280;
     public int WindowH { get; set; } = 800;
     public bool Maximized { get; set; }
+    /// <summary>a program nyelve: "auto" (a vezérlő nyelve), "hu", "en"</summary>
+    public string Language { get; set; } = "auto";
 
     public static string Dir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SeederVT");

@@ -1,6 +1,7 @@
 // PC-s demószerver a webes felülethez: ugyanaz a JSON API (src/app/web_api.cpp) és ugyanaz a
 // vezérlőmag fut, mint az ESP32-n, szimulált sebességgel, turbinával és adagolókkal (ISOBUS nélkül).
-// Indítás: web_demo [port=8080]   majd böngészőben: http://localhost:8080
+// Indítás: web_demo [port=8080] [hu|en]   majd böngészőben: http://localhost:8080
+// (a második paraméter a felület nyelve – a „Nyelv” beállítás; alapból automatikus, VT nélkül magyar)
 #include "web_api.hpp"
 
 #include "httplib.h"
@@ -11,6 +12,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <string>
 #include <thread>
 
 #ifndef WEB_DIR
@@ -25,6 +27,7 @@ int main(int argc, char **argv) {
         s.speed_src = 3;
         s.sim_inputs = 1;
         s.lights_enable = s.valve_enable = s.pressure_enable = s.temp_enable = s.scale_enable = 1;
+        if (argc > 2) s.ui_lang = std::string(argv[2]) == "en" ? 2 : (std::string(argv[2]) == "hu" ? 1 : 0);
         seeder::normalize(s);
         seeder::Persistent p;
         p.total.area_m2 = 456780;
@@ -68,7 +71,7 @@ int main(int argc, char **argv) {
         res.set_content("[{\"ms\":0,\"level\":\"INFO\",\"message\":\"PC demó\"}]", "application/json");
     });
     srv.Get("/api/pool", [](const httplib::Request &, httplib::Response &res) {
-        std::ifstream f(std::string(POOL_FILE), std::ios::binary);
+        std::ifstream f(std::string(seeder::lang() == seeder::Lang::En ? POOL_FILE_EN : POOL_FILE), std::ios::binary);
         std::stringstream ss;
         ss << f.rdbuf();
         res.set_content(ss.str(), "application/octet-stream");

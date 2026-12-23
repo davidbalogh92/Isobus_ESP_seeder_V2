@@ -5,8 +5,12 @@
 namespace vt {
 constexpr std::uint32_t DESIGN_MASK_PX = 400;
 constexpr std::uint32_t DESIGN_SOFTKEY_PX = 80;
-constexpr std::uint32_t POOL_SIZE = 181537;
-constexpr const char *POOL_VERSION = "SDD1EEF"; // a VT ez alapján cache-el
+/// a pool nyelvei (generated/object_pool.iop: magyar, generated/object_pool_en.iop: angol)
+enum class PoolLang : std::uint8_t { Hu = 0, En = 1 };
+constexpr std::uint32_t POOL_SIZE_HU = 181537;
+constexpr const char *POOL_VERSION_HU = "SDD1EEF"; // a VT ez alapján cache-el
+constexpr std::uint32_t POOL_SIZE_EN = 180945;
+constexpr const char *POOL_VERSION_EN = "SE671B2"; // a VT ez alapján cache-el
 constexpr std::uint16_t VT_INPUT_BASE = 9000;
 
 constexpr std::uint16_t WORKING_SET = 0;

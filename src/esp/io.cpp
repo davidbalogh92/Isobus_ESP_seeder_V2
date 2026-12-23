@@ -908,14 +908,14 @@ std::string diag_json() {
     std::string o = b;
     o.pop_back();   // '}'
     o += ",\"board\":\"";
-    o += seeder::json_escape(board::NAME);
+    o += seeder::json_escape(seeder::tr(board::NAME));   // a felület nyelvén
     o += "\",\"pins\":[";
     bool first = true;
     for (const auto &p : board::PINMAP) {
         if (!first) o += ',';
         first = false;
-        o += "[\"" + seeder::json_escape(p.pin) + "\",\"" + seeder::json_escape(p.function) + "\",\"" +
-             seeder::json_escape(p.note) + "\"]";
+        o += "[\"" + seeder::json_escape(seeder::tr(p.pin)) + "\",\"" + seeder::json_escape(seeder::tr(p.function)) +
+             "\",\"" + seeder::json_escape(seeder::tr(p.note)) + "\"]";
     }
     o += "]}";
     return o;

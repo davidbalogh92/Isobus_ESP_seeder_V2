@@ -28,34 +28,47 @@ public sealed class SystemPage : UserControl
         _host.Text = settings.LastHost;
 
         var conn = Theme.Bar();
-        conn.Controls.Add(Theme.Lbl("Vezérlő címe:"));
+        conn.Controls.Add(Theme.Lbl(L.N("Vezérlő címe:")));
         conn.Controls.Add(_host);
-        conn.Controls.Add(Theme.Btn("Kapcsolódás", (_, _) => ConnectRequested?.Invoke(_host.Text.Trim()), Theme.Go));
-        conn.Controls.Add(Theme.Lbl("Ethernet: 192.168.5.130 (AgIO hálózat) · Wi-Fi: VETOGEP-xxxx → 192.168.4.1", true));
+        conn.Controls.Add(Theme.Btn(L.N("Kapcsolódás"), (_, _) => ConnectRequested?.Invoke(_host.Text.Trim()), Theme.Go));
+        conn.Controls.Add(Theme.Lbl(L.N("Ethernet: 192.168.5.130 (AgIO hálózat) · Wi-Fi: VETOGEP-xxxx → 192.168.4.1"), true));
 
         var opts = Theme.Bar();
-        var sound = new CheckBox { Text = "Riasztás hang", Checked = settings.Sound, AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(8) };
+        var sound = new CheckBox { Text = L.N("Riasztás hang"), Checked = settings.Sound, AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(8) };
         sound.CheckedChanged += (_, _) => { settings.Sound = sound.Checked; settings.Save(); };
-        var snap = new CheckBox { Text = "Riasztáskor pillanatkép (Felvétel mappa)", Checked = settings.AlarmSnapshots, AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(8) };
+        var snap = new CheckBox { Text = L.N("Riasztáskor pillanatkép (Felvétel mappa)"), Checked = settings.AlarmSnapshots, AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(8) };
         snap.CheckedChanged += (_, _) => { settings.AlarmSnapshots = snap.Checked; settings.Save(); };
         var poll = new NumericUpDown { Minimum = 100, Maximum = 2000, Increment = 50, Value = Math.Clamp(settings.PollMs, 100, 2000), Width = 80 };
         poll.ValueChanged += (_, _) => { settings.PollMs = (int)poll.Value; link.PollMs = settings.PollMs; settings.Save(); };
         opts.Controls.Add(sound);
         opts.Controls.Add(snap);
-        opts.Controls.Add(Theme.Lbl("Lekérdezés (ms):"));
+        opts.Controls.Add(Theme.Lbl(L.N("Lekérdezés (ms):")));
         opts.Controls.Add(poll);
+        // nyelv: automatikus = a vezérlőé (a terminál nyelve vagy a vezérlő „Nyelv” beállítása szerint)
+        var lang = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 230 };
+        lang.Items.AddRange(new object[] { "Automatikus / Automatic", "Magyar", "English" });
+        lang.SelectedIndex = settings.Language == "hu" ? 1 : settings.Language == "en" ? 2 : 0;
+        lang.SelectedIndexChanged += (_, _) =>
+        {
+            settings.Language = lang.SelectedIndex == 1 ? "hu" : lang.SelectedIndex == 2 ? "en" : "auto";
+            settings.Save();
+            if (settings.Language != "auto") L.Set(settings.Language);
+            else if (_link.State?.S("lang") is "hu" or "en") L.Set(_link.State.S("lang"));
+        };
+        opts.Controls.Add(Theme.Lbl(L.N("Nyelv / Language:")));
+        opts.Controls.Add(lang);
 
         var fw = Theme.Bar();
-        fw.Controls.Add(Theme.Btn("Firmware frissítés (OTA)…", async (_, _) => await Ota()));
-        fw.Controls.Add(Theme.Btn("Beállítások exportja…", async (_, _) => await Export()));
-        fw.Controls.Add(Theme.Btn("Beállítások importja…", async (_, _) => await Import()));
-        fw.Controls.Add(Theme.Btn("Vezérlő újraindítása", async (_, _) =>
+        fw.Controls.Add(Theme.Btn(L.N("Firmware frissítés (OTA)…"), async (_, _) => await Ota()));
+        fw.Controls.Add(Theme.Btn(L.N("Beállítások exportja…"), async (_, _) => await Export()));
+        fw.Controls.Add(Theme.Btn(L.N("Beállítások importja…"), async (_, _) => await Import()));
+        fw.Controls.Add(Theme.Btn(L.N("Vezérlő újraindítása"), async (_, _) =>
         {
-            if (Ask("Újraindítod a vezérlőt?") && _link.Client != null) Show2(await _link.Client.Restart());
+            if (Ask(L.T("Újraindítod a vezérlőt?")) && _link.Client != null) Show2(await _link.Client.Restart());
         }));
-        fw.Controls.Add(Theme.Btn("Gyári beállítások", async (_, _) =>
+        fw.Controls.Add(Theme.Btn(L.N("Gyári beállítások"), async (_, _) =>
         {
-            if (Ask("Minden beállítás alapra áll (a számlálók megmaradnak). Folytatod?") && _link.Client != null)
+            if (Ask(L.T("Minden beállítás alapra áll (a számlálók megmaradnak). Folytatod?")) && _link.Client != null)
                 Show2(await _link.Client.Factory());
         }, Theme.Stop));
         fw.Controls.Add(_ota);
@@ -64,9 +77,9 @@ public sealed class SystemPage : UserControl
         infoBar.Controls.Add(_info);
 
         Theme.Style(_pins);
-        _pins.Columns.Add("Láb / csatlakozó", 260);
-        _pins.Columns.Add("Funkció", 360);
-        _pins.Columns.Add("Bekötés, megjegyzés", 420);
+        _pins.Columns.Add(L.N("Láb / csatlakozó"), 260);
+        _pins.Columns.Add(L.N("Funkció"), 360);
+        _pins.Columns.Add(L.N("Bekötés, megjegyzés"), 420);
 
         Controls.Add(_pins);
         Controls.Add(infoBar);
@@ -77,10 +90,10 @@ public sealed class SystemPage : UserControl
     }
 
     private bool Ask(string q) =>
-        MessageBox.Show(this, q, "Vetőgép", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        MessageBox.Show(this, q, L.T("Vetőgép"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
 
     private void Show2(SeederClient.Result r) =>
-        MessageBox.Show(this, r.Ok ? "Kész." : r.Error, "Vetőgép");
+        MessageBox.Show(this, r.Ok ? L.T("Kész.") : r.Error, L.T("Vetőgép"));
 
     public void RememberHost(string host)
     {
@@ -91,8 +104,8 @@ public sealed class SystemPage : UserControl
 
     private void Render(JsonNode st)
     {
-        _info.Text = $"Firmware: {st.S("fw")} · Wi-Fi: {st.S("ssid")} · Panel: {st.S("hw.board")} · Szabad memória: " +
-                     $"{st.D("hw.heap") / 1024:F0} kB (min {st.D("hw.heap_min") / 1024:F0} kB) · Object pool: {st.D("hw.pool"):F0} bájt";
+        _info.Text = L.T("Firmware: {0} · Wi-Fi: {1} · Panel: {2} · Szabad memória: {3:F0} kB (min {4:F0} kB) · Object pool: {5:F0} bájt",
+                         st.S("fw"), st.S("ssid"), st.S("hw.board"), st.D("hw.heap") / 1024, st.D("hw.heap_min") / 1024, st.D("hw.pool"));
         var board = st.S("hw.io.board");
         if (board == _pinsBoard) return;
         _pinsBoard = board;
@@ -107,17 +120,17 @@ public sealed class SystemPage : UserControl
     {
         var c = _link.Client;
         if (c == null) return;
-        using var d = new OpenFileDialog { Filter = "OTA firmware (*_OTA.bin)|*_OTA.bin|Minden .bin|*.bin" };
+        using var d = new OpenFileDialog { Filter = L.T("OTA firmware (*_OTA.bin)|*_OTA.bin|Minden .bin|*.bin") };
         if (d.ShowDialog(this) != DialogResult.OK) return;
         if (d.FileName.Contains("FULL", StringComparison.OrdinalIgnoreCase))
         {
-            MessageBox.Show(this, "A FULL_0x0.bin csak USB-s első telepítéshez való. Az _OTA.bin fájlt válaszd.", "OTA");
+            MessageBox.Show(this, L.T("A FULL_0x0.bin csak USB-s első telepítéshez való. Az _OTA.bin fájlt válaszd."), "OTA");
             return;
         }
-        if (!Ask($"Feltöltöd: {Path.GetFileName(d.FileName)}? Utána a vezérlő újraindul. A vetés legyen KI.")) return;
-        _ota.Text = "Feltöltés… ne kapcsold ki a tápot.";
+        if (!Ask(L.T("Feltöltöd: {0}? Utána a vezérlő újraindul. A vetés legyen KI.", Path.GetFileName(d.FileName)))) return;
+        _ota.Text = L.T("Feltöltés… ne kapcsold ki a tápot.");
         var r = await c.Ota(d.FileName, new Progress<string>(s => _ota.Text = s));
-        _ota.Text = r.Ok ? (r.Error ?? "Kész – újraindul") : "Hiba: " + r.Error;
+        _ota.Text = r.Ok ? (r.Error ?? L.T("Kész – újraindul")) : L.T("Hiba: {0}", r.Error);
     }
 
     private async Task Export()
@@ -127,7 +140,7 @@ public sealed class SystemPage : UserControl
         using var d = new SaveFileDialog { FileName = $"vetogep-beallitasok_{DateTime.Now:yyyyMMdd}.json", Filter = "JSON|*.json" };
         if (d.ShowDialog(this) != DialogResult.OK) return;
         try { await File.WriteAllTextAsync(d.FileName, await c.ConfigText()); }
-        catch (Exception e) { MessageBox.Show(this, e.Message, "Hiba"); }
+        catch (Exception e) { MessageBox.Show(this, e.Message, L.T("Hiba")); }
     }
 
     private async Task Import()
@@ -137,6 +150,6 @@ public sealed class SystemPage : UserControl
         using var d = new OpenFileDialog { Filter = "JSON|*.json" };
         if (d.ShowDialog(this) != DialogResult.OK) return;
         var r = await c.ImportConfig(await File.ReadAllTextAsync(d.FileName));
-        MessageBox.Show(this, r.Ok ? $"Importálva: {r.Body.D("applied"):F0} beállítás" : r.Error, "Import");
+        MessageBox.Show(this, r.Ok ? L.T("Importálva: {0:F0} beállítás", r.Body.D("applied")) : r.Error, "Import");
     }
 }

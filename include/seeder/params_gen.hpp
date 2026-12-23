@@ -127,6 +127,7 @@ struct Settings {
     std::int32_t isobus_delay_s;
     std::int32_t isobus_retry_s;
     std::int32_t realarm_s;
+    std::int32_t ui_lang;
 };
 
 enum class ParamKind : std::uint8_t { Float, Int, Enum, Bool, Str };
@@ -273,7 +274,8 @@ enum ParamId : std::uint16_t {
     P_isobus_delay_s = 116,
     P_isobus_retry_s = 117,
     P_realarm_s = 118,
-    PARAM_COUNT = 119
+    P_ui_lang = 119,
+    PARAM_COUNT = 120
 };
 
 constexpr std::size_t GROUP_COUNT = 15;
@@ -281,6 +283,7 @@ constexpr std::uint16_t VT_INPUT_BASE = 9000;
 extern const ParamDef PARAMS[PARAM_COUNT];
 extern const GroupDef GROUPS[GROUP_COUNT];
 constexpr const char *VT_GROUPS_JSON = "[{\"id\":\"rate\",\"label\":\"Adagolás\",\"pages\":[{\"id\":\"rate\",\"title\":\"ADAGOLÁS, FELTÖLTÉS\"}]},{\"id\":\"machine\",\"label\":\"Gép, geometria\",\"pages\":[{\"id\":\"machine\",\"title\":\"GÉP\"},{\"id\":\"geometry\",\"title\":\"GEOMETRIA\"}]},{\"id\":\"drive\",\"label\":\"Hajtás, motor\",\"pages\":[{\"id\":\"drive\",\"title\":\"HAJTÁS\"},{\"id\":\"motor\",\"title\":\"MOTORSZABÁLYZÁS\"},{\"id\":\"jam\",\"title\":\"BESZORULÁS\"},{\"id\":\"keya\",\"title\":\"KEYA CAN-MOTOR\"}]},{\"id\":\"fan\",\"label\":\"Turbina, hűtés\",\"pages\":[{\"id\":\"fan\",\"title\":\"TURBINA\"},{\"id\":\"cooling\",\"title\":\"OLAJHŐMÉRSÉKLET\"}]},{\"id\":\"measure\",\"label\":\"Mérés\",\"pages\":[{\"id\":\"speed\",\"title\":\"SEBESSÉG\"},{\"id\":\"scale\",\"title\":\"MÉRLEG\"},{\"id\":\"tscale\",\"title\":\"TARTÁLYMÉRLEG\"},{\"id\":\"pressure\",\"title\":\"NYOMÁSMÉRÉS\"}]},{\"id\":\"switches\",\"label\":\"Kapcsolók\",\"pages\":[{\"id\":\"switches\",\"title\":\"KAPCSOLÓK\"},{\"id\":\"extras\",\"title\":\"KIEGÉSZÍTŐK\"}]},{\"id\":\"tc\",\"label\":\"Szakaszolás, TC\",\"pages\":[{\"id\":\"tc\",\"title\":\"SZAKASZOLÁS, TC\"},{\"id\":\"aog\",\"title\":\"AGOPENGPS\"}]},{\"id\":\"service\",\"label\":\"Szerviz\",\"pages\":[{\"id\":\"diag\",\"title\":\"SZIMULÁCIÓ / TESZT\"}]}]";
+constexpr const char *VT_GROUPS_JSON_EN = "[{\"id\":\"rate\",\"label\":\"Rate\",\"pages\":[{\"id\":\"rate\",\"title\":\"RATE, PRE-FILL\"}]},{\"id\":\"machine\",\"label\":\"Machine, geometry\",\"pages\":[{\"id\":\"machine\",\"title\":\"MACHINE\"},{\"id\":\"geometry\",\"title\":\"GEOMETRY\"}]},{\"id\":\"drive\",\"label\":\"Drive, motor\",\"pages\":[{\"id\":\"drive\",\"title\":\"DRIVE\"},{\"id\":\"motor\",\"title\":\"MOTOR CONTROL\"},{\"id\":\"jam\",\"title\":\"JAM\"},{\"id\":\"keya\",\"title\":\"KEYA CAN MOTOR\"}]},{\"id\":\"fan\",\"label\":\"Fan, cooling\",\"pages\":[{\"id\":\"fan\",\"title\":\"FAN\"},{\"id\":\"cooling\",\"title\":\"OIL TEMPERATURE\"}]},{\"id\":\"measure\",\"label\":\"Measurement\",\"pages\":[{\"id\":\"speed\",\"title\":\"SPEED\"},{\"id\":\"scale\",\"title\":\"SCALE\"},{\"id\":\"tscale\",\"title\":\"TANK SCALE\"},{\"id\":\"pressure\",\"title\":\"PRESSURE\"}]},{\"id\":\"switches\",\"label\":\"Switches\",\"pages\":[{\"id\":\"switches\",\"title\":\"SWITCHES\"},{\"id\":\"extras\",\"title\":\"ACCESSORIES\"}]},{\"id\":\"tc\",\"label\":\"Sections, TC\",\"pages\":[{\"id\":\"tc\",\"title\":\"SECTIONS, TC\"},{\"id\":\"aog\",\"title\":\"AGOPENGPS\"}]},{\"id\":\"service\",\"label\":\"Service\",\"pages\":[{\"id\":\"diag\",\"title\":\"SIMULATION / TEST\"}]}]";
 
 #ifdef SEEDER_PARAMS_IMPLEMENTATION
 static const char *const OPT_tank_fill[] = {"Kikapcsolva", "Közös mennyiség", "Tartályonként"};
@@ -327,6 +330,7 @@ static const char *const OPT_aog_paint[] = {"Nem", "Igen"};
 static const char *const OPT_aog_paint_mode[] = {"Automata / zöld", "Kézi / sárga"};
 static const char *const OPT_sim_inputs[] = {"Nem", "Igen"};
 static const char *const OPT_sim_wheel[] = {"Nem", "Igen"};
+static const char *const OPT_ui_lang[] = {"Automatikus (a terminál nyelve)", "Magyar", "English"};
 
 const GroupDef GROUPS[GROUP_COUNT] = {
     {"machine", "Gép", "machine"},
@@ -466,6 +470,7 @@ const ParamDef PARAMS[PARAM_COUNT] = {
     {"isobus_delay_s", "system", "ISOBUS indulás késleltetése (terminál lassabban indul)", "", "s", "Ennyi másodperccel később jelentkezik be a CAN buszra. Ha a terminál (pl. Müller) a később induló gépet nem találja, állíts be 10–20 s-ot.", ParamKind::Int, 0.0f, 60.0f, 1.0f, 0.0f, 0, nullptr, 0, static_cast<std::uint16_t>(offsetof(Settings, isobus_delay_s)), nullptr, 0, nullptr, "", "isobus"},
     {"isobus_retry_s", "system", "Újracsatlakozás, ha nincs terminál (0 = ki)", "", "s", "Ha ennyi ideig nincs VT kapcsolat, a vezérlő újra bejelentkezik (címigénylés), és a VT/TC kapcsolatot újrakezdi.", ParamKind::Int, 0.0f, 600.0f, 5.0f, 30.0f, 0, nullptr, 0, static_cast<std::uint16_t>(offsetof(Settings, isobus_retry_s)), nullptr, 0, nullptr, "", "isobus"},
     {"realarm_s", "system", "Nyugtázott, fennálló riasztás újra (0 = soha)", "", "s", "", ParamKind::Int, 0.0f, 3600.0f, 10.0f, 0.0f, 0, nullptr, 0, static_cast<std::uint16_t>(offsetof(Settings, realarm_s)), nullptr, 0, nullptr, "", ""},
+    {"ui_lang", "system", "Nyelv / Language", "", "", "Automatikus: ha a terminál (VT) magyar nyelvű, magyar, minden más nyelvnél – vagy ha a terminál nem küld nyelvet – angol felület a terminálon, a weben és a Windows-programban. Terminál nélkül marad az eddigi nyelv. Magyar / English: mindig az, a terminál nyelvétől függetlenül.", ParamKind::Enum, 0.0f, 0.0f, 1.0f, 0.0f, 0, OPT_ui_lang, 3, static_cast<std::uint16_t>(offsetof(Settings, ui_lang)), nullptr, 0, nullptr, "", ""},
 };
 #endif
 } // namespace seeder

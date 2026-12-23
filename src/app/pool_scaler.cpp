@@ -75,21 +75,21 @@ unsigned apply_entry(const vt::ScaleEntry &e, std::uint8_t *p, float mf, float k
 }
 } // namespace
 
-bool scale_pool_range(const std::uint8_t *pool, std::uint32_t size, const ScaleTarget &t, std::uint32_t offset,
-                      std::uint32_t n, std::uint8_t *buf) {
+bool scale_pool_range(const std::uint8_t *pool, std::uint32_t size, const vt::PoolTables &tab, const ScaleTarget &t,
+                      std::uint32_t offset, std::uint32_t n, std::uint8_t *buf) {
     if (!pool || !buf || static_cast<std::uint64_t>(offset) + n > size) return false;
     std::memcpy(buf, pool + offset, n);
     const std::uint64_t lo = offset, hi = static_cast<std::uint64_t>(offset) + n;   // [lo, hi)
     // sérült tábla (a pool-on kívüli bejegyzés): az eredeti pool megy, módosítás nélkül
-    for (std::uint32_t i = 0; i < vt::SCALE_ENTRY_COUNT; ++i)
-        if (vt::SCALE_MAP[i].offset + 4ull > size) return true;
+    for (std::uint32_t i = 0; i < tab.scale_count; ++i)
+        if (tab.scale[i].offset + 4ull > size) return true;
     const float mf = static_cast<float>(t.mask_px > 0 ? t.mask_px : vt::SCALE_DESIGN_MASK_PX) /
                      static_cast<float>(vt::SCALE_DESIGN_MASK_PX);
     const unsigned kw = t.key_w > 0 ? t.key_w : vt::SCALE_DESIGN_KEY_PX;
     const unsigned kh = t.key_h > 0 ? t.key_h : vt::SCALE_DESIGN_KEY_PX;
     const float kf = static_cast<float>(std::min(kw, kh)) / static_cast<float>(vt::SCALE_DESIGN_KEY_PX);
-    for (std::uint32_t i = 0; i < vt::SCALE_ENTRY_COUNT; ++i) {
-        const auto &e = vt::SCALE_MAP[i];
+    for (std::uint32_t i = 0; i < tab.scale_count; ++i) {
+        const auto &e = tab.scale[i];
         if (e.offset >= hi || e.offset + 4ull <= lo) continue;   // nem érinti ezt a darabot
         std::uint8_t tmp[4];
         std::memcpy(tmp, pool + e.offset, 4);
@@ -101,8 +101,8 @@ bool scale_pool_range(const std::uint8_t *pool, std::uint32_t size, const ScaleT
     }
     if (!t.aux_objects) {
         // VT2: az AUX-N funkció (31) helyett String Variable (22) szóközökkel – az azonosító és a hossz marad
-        for (std::uint32_t i = 0; i < vt::AUX_OBJECT_COUNT; ++i) {
-            const auto &a = vt::AUX_OBJECTS[i];
+        for (std::uint32_t i = 0; i < tab.aux_count; ++i) {
+            const auto &a = tab.aux[i];
             if (a.offset + a.len > size || a.len < 5 || pool[a.offset + 2] != 31) continue;
             const std::uint64_t a_lo = a.offset, a_hi = static_cast<std::uint64_t>(a.offset) + a.len;
             if (a_lo >= hi || a_hi <= lo) continue;
@@ -120,9 +120,10 @@ bool scale_pool_range(const std::uint8_t *pool, std::uint32_t size, const ScaleT
     return true;
 }
 
-std::vector<std::uint8_t> scale_pool(const std::uint8_t *pool, std::uint32_t size, const ScaleTarget &t) {
+std::vector<std::uint8_t> scale_pool(const std::uint8_t *pool, std::uint32_t size, const vt::PoolTables &tab,
+                                     const ScaleTarget &t) {
     std::vector<std::uint8_t> out(size);
-    if (size && !scale_pool_range(pool, size, t, 0, size, out.data())) out.assign(pool, pool + size);
+    if (size && !scale_pool_range(pool, size, tab, t, 0, size, out.data())) out.assign(pool, pool + size);
     return out;
 }
 

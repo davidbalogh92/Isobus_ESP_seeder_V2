@@ -1,4 +1,5 @@
 #include "seeder/seeder.hpp"
+#include "seeder/i18n.hpp"
 
 #include <cstdlib>
 #include <cstring>
@@ -74,15 +75,15 @@ bool apply_command(Seeder &s, const std::string &c, double v, std::string &error
     else if (c == "auto") s.set_auto(iv != 0);
     else if (c == "auto_toggle") s.toggle_auto();
     else if (c == "meter_copy") {
-        if (!s.copy_meter(iv)) return fail("Nem másolható");
+        if (!s.copy_meter(iv)) return fail(tr("Nem másolható"));
     } else if (c == "crank_copy") {
-        if (!s.crank_copy_to_other()) return fail("Nem másolható");
+        if (!s.crank_copy_to_other()) return fail(tr("Nem másolható"));
     } else if (c == "lamp") s.toggle_lamp(iv);
     else if (c == "valve") s.toggle_valve();
     else if (c == "cooler_mode") s.toggle_cooler_mode();
     else if (c == "cooler") s.toggle_cooler();
     else if (c == "prefill_start") {
-        if (!s.prefill_start()) return fail("A feltöltés nem indítható");
+        if (!s.prefill_start()) return fail(tr("A feltöltés nem indítható"));
     } else if (c == "prefill_stop") s.prefill_stop();
     else if (c == "ack") s.ack_alarms();
     else if (c == "reset_day") s.reset_day();
@@ -90,7 +91,7 @@ bool apply_command(Seeder &s, const std::string &c, double v, std::string &error
         const int i = c.back() == '2' ? 1 : 0;
         const bool ok = c[5] == 's' ? s.tank_set(i, static_cast<float>(v)) : s.tank_add(i, static_cast<float>(v));
         if (!ok) {
-            error = s.settings().tank_fill == 0 ? "A tartálytöltet követése ki van kapcsolva" : "Érvénytelen tartály vagy mennyiség";
+            error = s.settings().tank_fill == 0 ? tr("A tartálytöltet követése ki van kapcsolva") : tr("Érvénytelen tartály vagy mennyiség");
             return false;
         }
     }
@@ -100,7 +101,7 @@ bool apply_command(Seeder &s, const std::string &c, double v, std::string &error
     else if (c == "wheel_cal_pulses") s.wheel_cal_set_pulses(v < 0 ? 0u : static_cast<std::uint32_t>(v));
     else if (c == "wheel_cal_distance") s.wheel_cal_set_distance(fv);
     else if (c == "wheel_cal_save") {
-        if (!s.wheel_cal_save()) { error = "A kerékkalibrálás nem menthető (előbb állítsd le)"; return false; }
+        if (!s.wheel_cal_save()) { error = tr("A kerékkalibrálás nem menthető (előbb állítsd le)"); return false; }
     } else if (c == "crank_meter") s.crank_set_meter(iv);
     else if (c == "crank_crop") s.crank_set_crop(iv);
     else if (c == "crank_turns") s.crank_set_turns(iv);
@@ -108,42 +109,42 @@ bool apply_command(Seeder &s, const std::string &c, double v, std::string &error
     else if (c == "crank_measured") s.crank_set_measured(fv);
     else if (c == "crank_hectares") s.crank_set_hectares(fv);
     else if (c == "crank_from_scale") {
-        if (!s.crank_take_scale()) return fail("Nincs mérlegadat");
+        if (!s.crank_take_scale()) return fail(tr("Nincs mérlegadat"));
     } else if (c == "crank_save") {
-        if (!s.crank_save()) return fail("Nem menthető");
+        if (!s.crank_save()) return fail(tr("Nem menthető"));
     } else if (c == "crank_motor_start") {
-        if (!s.crank_motor_start()) return fail("Nem indítható");
+        if (!s.crank_motor_start()) return fail(tr("Nem indítható"));
     } else if (c == "crank_motor_stop") s.crank_motor_stop();
     else if (c == "crank_reset") s.crank_reset_count();
     else if (c == "crank_hold") {
-        if (!s.crank_hold(iv != 0)) return fail("A leforgatás nem indítható");
+        if (!s.crank_hold(iv != 0)) return fail(tr("A leforgatás nem indítható"));
     } else if (c == "crank_add_weight") {
-        if (!s.crank_add_weight(fv)) return fail("Nem adható hozzá");
+        if (!s.crank_add_weight(fv)) return fail(tr("Nem adható hozzá"));
     } else if (c == "crank_del_weight") s.crank_del_weight(iv);
     else if (c == "crank_clear_weights") s.crank_clear_weights();
     else if (c == "cooler_reverse") {
-        if (!s.cooler_reverse()) return fail("A visszafúvás nem indítható");
+        if (!s.cooler_reverse()) return fail(tr("A visszafúvás nem indítható"));
     }
     else if (c == "motor_tune") {
-        if (!s.motor_tune_start(iv)) return fail("Az önhangolás nem indítható");
+        if (!s.motor_tune_start(iv)) return fail(tr("Az önhangolás nem indítható"));
     } else if (c == "motor_tune_stop") s.motor_tune_stop();
     else if (c == "motor_tune_accept") {
-        if (!s.motor_tune_accept()) return fail("Nincs elfogadható mérés");
+        if (!s.motor_tune_accept()) return fail(tr("Nincs elfogadható mérés"));
     } else if (c == "motor_tune_discard") s.motor_tune_discard();
     else if (c == "jam_test") {
-        if (!s.jam_test_start(iv)) return fail("A visszafordítás próba nem indítható");
+        if (!s.jam_test_start(iv)) return fail(tr("A visszafordítás próba nem indítható"));
     } else if (c == "jam_test_stop") s.jam_test_stop();
     else if (c == "scale_tare") s.scale_tare();
     else if (c == "scale_calibrate") {
-        if (!s.scale_calibrate(fv)) return fail("A kalibrálás nem sikerült");
+        if (!s.scale_calibrate(fv)) return fail(tr("A kalibrálás nem sikerült"));
     } else if (c == "tscale_tare") {
-        if (!s.tscale_tare()) return fail("Nincs tartálymérleg-adat");
+        if (!s.tscale_tare()) return fail(tr("Nincs tartálymérleg-adat"));
     } else if (c == "tscale_calibrate") {
-        if (!s.tscale_calibrate(fv)) return fail("A kalibrálás nem sikerült");
+        if (!s.tscale_calibrate(fv)) return fail(tr("A kalibrálás nem sikerült"));
     } else if (c == "pressure_calibrate") {
-        if (!s.pressure_calibrate(fv)) return fail("A kalibrálás nem sikerült");
+        if (!s.pressure_calibrate(fv)) return fail(tr("A kalibrálás nem sikerült"));
     } else {
-        error = "Ismeretlen parancs: " + c;
+        error = tr("Ismeretlen parancs: ") + c;
         return false;
     }
     return true;

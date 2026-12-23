@@ -436,6 +436,10 @@ add("isobus_retry_s", "system", "Újracsatlakozás, ha nincs terminál (0 = ki)"
     help="Ha ennyi ideig nincs VT kapcsolat, a vezérlő újra bejelentkezik (címigénylés), és a VT/TC "
          "kapcsolatot újrakezdi.")
 add("realarm_s", "system", "Nyugtázott, fennálló riasztás újra (0 = soha)", "", "int", 0, 0, 3600, 10, 0, "s")
+add("ui_lang", "system", "Nyelv / Language", "", "enum", 0, options=("Automatikus (a terminál nyelve)", "Magyar", "English"),
+    help="Automatikus: ha a terminál (VT) magyar nyelvű, magyar, minden más nyelvnél – vagy ha a terminál nem "
+         "küld nyelvet – angol felület a terminálon, a weben és a Windows-programban. Terminál nélkül marad az "
+         "eddigi nyelv. Magyar / English: mindig az, a terminál nyelvétől függetlenül.")
 
 
 # --------------------------------------------------------------------------- VT oldalak

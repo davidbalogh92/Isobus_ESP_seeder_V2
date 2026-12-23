@@ -3,6 +3,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include "seeder/i18n.hpp"
+
+using seeder::tr;
 
 namespace app {
 namespace {
@@ -197,17 +200,17 @@ void KeyaBus::command(const seeder::Settings &s, const seeder::Outputs &o, float
 
 bool KeyaBus::start_setup(int from_node, int from_kbps, int new_node, std::string &err) {
     std::lock_guard<std::mutex> g(mx_);
-    if (setup_ != Setup::Idle) { err = "A beállítás már fut"; return false; }
-    if (!send_ || !rebaud_) { err = "Nincs CAN"; return false; }
-    if (from_node < 0 || from_node > 31 || new_node < 1 || new_node > 31) { err = "Node ID: 1..31"; return false; }
-    if (from_kbps != 250 && from_kbps != 500) { err = "Sebesség: 250 vagy 500 kbit/s"; return false; }
+    if (setup_ != Setup::Idle) { err = tr("A beállítás már fut"); return false; }
+    if (!send_ || !rebaud_) { err = tr("Nincs CAN"); return false; }
+    if (from_node < 0 || from_node > 31 || new_node < 1 || new_node > 31) { err = tr("Node ID: 1..31"); return false; }
+    if (from_kbps != 250 && from_kbps != 500) { err = tr("Sebesség: 250 vagy 500 kbit/s"); return false; }
     setup_from_ = from_node;
     setup_kbps_ = from_kbps;
     setup_new_ = new_node;
     setup_found_ = setup_seen_ = 0;
     setup_ok_ = false;
     setup_t_ = 0.0f;
-    setup_msg_ = "Indul…";
+    setup_msg_ = tr("Indul…");
     setup_ = Setup::Rebaud;
     return true;
 }
@@ -243,7 +246,7 @@ void KeyaBus::setup_step(float dt) {
             if (setup_kbps_ != 250) rebaud_to = setup_kbps_;
             setup_ = Setup::Probe;
             setup_t_ = 0.0f;
-            setup_msg_ = "Motor keresése…";
+            setup_msg_ = tr("Motor keresése…");
             break;
         case Setup::Probe:
             if (setup_t_ < 0.3f) break;
@@ -258,10 +261,10 @@ void KeyaBus::setup_step(float dt) {
                 tx(setup_from_, C_DISABLE);   // mentés csak letiltott állapotban
                 setup_ = Setup::Write;
                 setup_t_ = 0.0f;
-                setup_msg_ = "Paraméterek írása…";
+                setup_msg_ = tr("Paraméterek írása…");
             } else if (setup_t_ > 3.0f) {
                 if (setup_kbps_ != 250) rebaud_to = 250;
-                setup_finish(false, "A motor nem válaszol (ellenőrizd a bekötést, a sebességet és hogy csak a motor van a buszon)");
+                setup_finish(false, tr("A motor nem válaszol (ellenőrizd a bekötést, a sebességet és hogy csak a motor van a buszon)"));
             }
             break;
         case Setup::Write:
@@ -276,7 +279,7 @@ void KeyaBus::setup_step(float dt) {
             tx(setup_from_, C_SAVE);
             setup_ = Setup::Back;
             setup_t_ = 0.0f;
-            setup_msg_ = "Mentve. Kapcsold ki-be a motor tápját!";
+            setup_msg_ = tr("Mentve. Kapcsold ki-be a motor tápját!");
             break;
         case Setup::Back:
             if (setup_t_ < 0.5f) break;
@@ -287,12 +290,12 @@ void KeyaBus::setup_step(float dt) {
             break;
         case Setup::Verify:
             if (setup_seen_ == setup_new_) {
-                setup_finish(true, "Kész: a motor 250 kbit/s-on, az új címen válaszol");
+                setup_finish(true, tr("Kész: a motor 250 kbit/s-on, az új címen válaszol"));
                 break;
             }
             if (static_cast<int>(setup_t_ * 10) % 5 == 0) status(setup_new_);
             if (setup_t_ > 30.0f)
-                setup_finish(false, "Mentve, de az új címen nem jelentkezett 30 s alatt (táp ki-be megtörtént?)");
+                setup_finish(false, tr("Mentve, de az új címen nem jelentkezett 30 s alatt (táp ki-be megtörtént?)"));
             break;
         case Setup::Idle: break;
         }

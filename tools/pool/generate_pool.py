@@ -29,10 +29,16 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import params_def as pd  # noqa: E402
+import i18n  # noqa: E402
 from PIL import Image  # noqa: E402
 from svgr import render  # noqa: E402
 
+# A pool két nyelven készül (azonos objektumazonosítókkal): magyar és angol. A nyelvet a futtatás adja
+# (POOL_LANG: "hu" – alap, a __main__; "en" – a main() runpy-jal még egyszer lefuttatja a modult).
+POOL_LANG = globals().get("POOL_LANG", "hu")
+LANGS = ("hu", "en")
 OUT_IOP = ROOT / "generated" / "object_pool.iop"
+OUT_IOP_EN = ROOT / "generated" / "object_pool_en.iop"
 OUT_HPP = ROOT / "include" / "seeder" / "vt_ids.hpp"
 OUT_SCALE = ROOT / "include" / "seeder" / "vt_scale.hpp"
 ICON_DIR = ROOT / "assets" / "icons"
@@ -71,6 +77,40 @@ BG = SILVER           # világosszürke háttér mindenhol
 
 def vt_text(s: str) -> bytes:
     return s.translate(LATIN1_MAP).encode("latin-1")
+
+
+# ------------------------------------------------------------------ fordítás (tools/i18n)
+class Lit(str):
+    """Már a pool nyelvén lévő szöveg (src: az eredeti magyar, a hely-ellenőrzéshez)."""
+    src = None
+
+
+MISSING: set[str] = set()     # angol buildnél: szótárból hiányzó feliratok
+OVERFLOW: list[str] = []      # angol buildnél: a helyére nem férő feliratok
+
+
+def tr(s: str) -> Lit:
+    """A felirat a pool nyelvén. A végén lévő szóközök (futásidőben felülírt mezők hossza) megmaradnak."""
+    if isinstance(s, Lit):
+        return s
+    out = Lit(s)
+    if POOL_LANG != "hu":
+        core = s.rstrip(" ")
+        if i18n.needs_translation(core):
+            t = i18n.lookup(core, vt=True)
+            if t is None:
+                MISSING.add(core)
+                t = core
+            out = Lit(t.ljust(len(s)) if len(core) < len(s) else t)
+    out.src = s
+    return out
+
+
+def lit(s: str) -> Lit:
+    """Kódban összerakott, már a pool nyelvén lévő szöveg (nem fordítjuk újra)."""
+    out = Lit(s)
+    out.src = s
+    return out
 
 
 _near = {}
@@ -206,6 +246,11 @@ class Pool:
                         w=w, h=h, line=line_attr, fill=fill_attr, suppress=suppress)
 
     def out_str(self, ident, text, w, h, font, bg=BG, transparent=True, align=0, name=None):
+        text = tr(text)
+        if POOL_LANG != "hu" and text.src is not None and text.rstrip() != text.src.rstrip():
+            fw = FONT_PX[self.objs[font].meta["size"]][0]
+            if fw * len(text.rstrip()) > w >= fw * len(text.src.rstrip()):
+                OVERFLOW.append(f"{text.rstrip()!r} ({len(text.rstrip())} > {w // fw} kar., eredeti: {text.src!r})")
         raw = vt_text(text)
         return self.put(ident, T_OUTSTR, pack("<HHBHBHBH", w, h, bg, font, 1 if transparent else 0, NULL, align,
                                               len(raw)) + raw + b"\x00", name, text=text, w=w, h=h, font=font,
@@ -295,6 +340,7 @@ def PIC(icon: str, size: int, crop=None, bg=BG, key=False) -> int:
 
 # ------------------------------------------------------------------ segédek
 def S(text, w=None, h=None, font=F_LABEL, align=0, name=None, transparent=True, bg=BG):
+    text = tr(text)
     fw, fh = FONT_PX[P.objs[font].meta["size"]]
     w = w or fw * len(text) + 2
     h = h or fh + 4
@@ -503,7 +549,7 @@ STR_REV = [S(t, 136, 22, F_LABEL, name=f"STR_REV_{i}") for i, t in enumerate(REV
 SRC_TEXTS = ["Nincs", "Kerék", "ISOBUS föld", "ISOBUS kerék", "ISOBUS gép", "NMEA GPS", "Szimulált", "AgOpenGPS"]
 STR_SRC = [S(t, 150, 22, F_LABEL, name=f"STR_SRC_{i}") for i, t in enumerate(SRC_TEXTS)]
 STR_AOG_IP = P.out_str(P.new_id(11000), " " * 15, 186, 22, F_LABEL, name="STR_AOG_IP")
-STR_ALARM = [S(t.upper()[:25], 300, 28, F_LABEL_R, name=f"STR_ALARM_{i}") for i, t in enumerate(ALARM_TEXTS)]
+STR_ALARM = [S(lit(tr(t).upper()[:25]), 300, 28, F_LABEL_R, name=f"STR_ALARM_{i}") for i, t in enumerate(ALARM_TEXTS)]
 STR_ALARM_BIG = [S(t, 380, 30, F_RED, name=f"STR_ALARMBIG_{i}") for i, t in enumerate(ALARM_TEXTS)]
 CAL_STATE = [S("Indításra kész", 184, 22, F_LABEL, name="STR_CAL_IDLE"),
              S("Mérés fut...", 184, 22, F_LABEL, name="STR_CAL_RUN"),
@@ -693,9 +739,9 @@ DM_MENU = P.data_mask(1030, SK_MENU, menu, name="DM_MENU")
 # csoport almenük: oldalgombok ikonnal, címmel és a fő beállítások felsorolásával
 PAGE_DESC = {}
 for _pid, _ in pd.VT_PAGES:
-    _labels = [p.vt_label for p in pd.P if p.vt_page == _pid]
+    _labels = [tr(p.vt_label) for p in pd.P if p.vt_page == _pid]
     _d = ", ".join(_labels[:3])
-    PAGE_DESC[_pid] = _d if len(_d) <= 40 else _d[:37].rstrip(", ") + "..."
+    PAGE_DESC[_pid] = lit(_d if len(_d) <= 40 else _d[:37].rstrip(", ") + "...")
 PAGE_DESC["drive"] = "Hajtás típusa, motorok, kuplung, jeladók"
 PAGE_DESC["motor"] = "Fordulat, PWM, rámpák, önhangolás"
 PAGE_DESC["jam"] = "Visszafordítás, próba"
@@ -706,13 +752,13 @@ GROUP_MASK = {}
 for gi, (gid, glabel, _icon, pages) in enumerate(pd.VT_GROUPS):
     if len(pages) < 2:
         continue
-    kids = title_bar(glabel.upper())
+    kids = title_bar(lit(tr(glabel).upper()))
     gbh = min(96, (MASK - 52) // len(pages) - 8)
     for k, pid in enumerate(pages):
         b = P.button(6200 + gi * 4 + k, MASK - 12, gbh, 140 + gi * 4 + k,
                      [(PIC(PAGE_INFO[pid][1], 36), 10, (gbh - 36) // 2),
                       (S(PAGE_INFO[pid][0], 300, 22, F_VALUE_N), 58, gbh // 2 - 24),
-                      (S(PAGE_DESC[pid].replace("ő", "õ").replace("ű", "û"), 320, 16, F_SMALL), 58, gbh // 2 + 4)],
+                      (S(PAGE_DESC[pid], 320, 16, F_SMALL), 58, gbh // 2 + 4)],
                      name="BTN_PG_" + pid.upper())
         PBTN[pid] = b
         # konténerben: a hajtás típusától függően elrejthető (pl. Keya oldal csak Keya hajtásnál)
@@ -761,8 +807,17 @@ def input_number(ident, step, vmin, vmax, decimals, value, h, name=None, w=ROW_W
     return P.in_num(ident, w, h, font, max(rmin, min(rmax, raw)), rmin, rmax, scale, offset, decimals, name=name)
 
 
+def fits(ok: bool, text: Lit, msg: str) -> None:
+    """Hely-ellenőrzés: a magyar poolban hiba, az angolban összegyűjtve jelentjük (OVERFLOW)."""
+    if POOL_LANG == "hu":
+        assert ok, msg
+    elif not ok:
+        OVERFLOW.append(f"{msg} (eredeti: {text.src!r})")
+
+
 def label(text, h):
-    assert 12 * len(text) <= 206, f"túl hosszú felirat: {text!r}"
+    text = tr(text)
+    fits(12 * len(text) <= 206, text, f"túl hosszú felirat: {text!r}")
     return (S(text, 206, 18, F_LABEL), ROW_X_LABEL, (h - 16) // 2)
 
 
@@ -801,7 +856,8 @@ def custom_list(text, name, items, h, item_names=None):
 
 
 def output_row(text, child, unit, h, x=ROW_X_INPUT):
-    assert ROW_X_LABEL + 12 * len(text) <= x + 2, f"túl hosszú felirat: {text!r} (x={x})"
+    text = tr(text)
+    fits(ROW_X_LABEL + 12 * len(text) <= x + 2, text, f"túl hosszú felirat: {text!r} (x={x})")
     kids = [label(text, h), (child, x, (h - 24) // 2)]
     if unit:
         kids.append((S(unit, 46, 14, F_SMALL), ROW_X_UNIT, (h - 12) // 2))
@@ -1134,10 +1190,11 @@ P.names["WORKING_SET"] = 0
 
 
 # ------------------------------------------------------------------ C++ fejléc
-def pool_version(data: bytes) -> str:
-    """7 karakteres verziócímke a pool tartalmából: ha bármi változik, a VT nem a régi tárolt poolt tölti be."""
+def pool_version(data: bytes, lang: str = "hu") -> str:
+    """7 karakteres verziócímke a pool tartalmából: ha bármi változik, a VT nem a régi tárolt poolt tölti be.
+    A nyelvet az előtag jelzi (SD: magyar, SE: angol) – a terminál a kettőt külön tárolhatja."""
     import zlib
-    return "SD" + format(zlib.crc32(data + SCALER_REV) & 0xFFFFF, "05X")
+    return ("SD" if lang == "hu" else "SE") + format(zlib.crc32(data + SCALER_REV) & 0xFFFFF, "05X")
 
 
 ARRAYS = {
@@ -1154,14 +1211,19 @@ ARRAYS = {
 }
 
 
-def header_text(pool_bytes: bytes) -> str:
+def header_text(pools: dict) -> str:
+    """pools: nyelv → pool bájtjai. Az azonosítók minden nyelven azonosak (a main() ellenőrzi)."""
     lines = ["// GENERÁLT FÁJL – ne szerkeszd kézzel! Forrás: tools/pool/generate_pool.py",
              "#pragma once", "#include <cstdint>", "", "namespace vt {",
              f"constexpr std::uint32_t DESIGN_MASK_PX = {MASK};",
              f"constexpr std::uint32_t DESIGN_SOFTKEY_PX = {SOFTKEY};",
-             f"constexpr std::uint32_t POOL_SIZE = {len(pool_bytes)};",
-             f'constexpr const char *POOL_VERSION = "{pool_version(pool_bytes)}"; // a VT ez alapján cache-el',
-             f"constexpr std::uint16_t VT_INPUT_BASE = {VT_INPUT_BASE};", ""]
+             "/// a pool nyelvei (generated/object_pool.iop: magyar, generated/object_pool_en.iop: angol)",
+             "enum class PoolLang : std::uint8_t { Hu = 0, En = 1 };"]
+    for lang in LANGS:
+        lines.append(f"constexpr std::uint32_t POOL_SIZE_{lang.upper()} = {len(pools[lang])};")
+        lines.append(f'constexpr const char *POOL_VERSION_{lang.upper()} = "{pool_version(pools[lang], lang)}"; '
+                     "// a VT ez alapján cache-el")
+    lines += [f"constexpr std::uint16_t VT_INPUT_BASE = {VT_INPUT_BASE};", ""]
     for name, ident in sorted(P.names.items(), key=lambda kv: kv[1]):
         lines.append(f"constexpr std::uint16_t {name} = {ident};")
     lines.append("")
@@ -1299,57 +1361,112 @@ def aux_offsets(pool):
     return out
 
 
-def scale_header(pool) -> str:
-    e = scale_map(pool)
-    aux = aux_offsets(pool)
+def scale_header(pools: dict) -> str:
+    """pools: nyelv → Pool objektum. A táblák nyelvenként mások (a szövegek hossza eltolja az offseteket)."""
     lines = ["// GENERÁLT FÁJL – ne szerkeszd kézzel! Forrás: tools/pool/generate_pool.py",
-             "// A pool saját átméretezésének táblája (src/app/pool_scaler.cpp).", "#pragma once", "#include <cstdint>",
-             "", "namespace vt {",
+             "// A pool saját átméretezésének táblája (src/app/pool_scaler.cpp), nyelvenként.", "#pragma once",
+             "#include <cstdint>", "", "namespace vt {",
              "enum ScaleKind : std::uint8_t { SC_MASK_U16 = 0, SC_MASK_I16 = 1, SC_FONT = 2, SC_KEY_PIC_W = 3, SC_KEY_CHILD = 4 };",
              "struct ScaleEntry { std::uint32_t offset; std::uint8_t kind; std::uint8_t w; std::uint8_t h; };",
+             "/// AUX-N funkció objektumok (kezdet, hossz) – VT2 terminálnál String Variable-re cserélve",
+             "struct AuxObjectSpan { std::uint32_t offset; std::uint16_t len; };",
              f"constexpr std::uint32_t SCALE_DESIGN_MASK_PX = {MASK};",
-             f"constexpr std::uint32_t SCALE_DESIGN_KEY_PX = {SOFTKEY};",
-             f"constexpr std::uint32_t SCALE_ENTRY_COUNT = {len(e)};",
-             "constexpr ScaleEntry SCALE_MAP[SCALE_ENTRY_COUNT] = {"]
-    row = []
-    for (o, k, w, h) in e:
-        assert w < 256 and h < 256
-        row.append(f"{{{o},{k},{w},{h}}}")
-        if len(row) == 8:
+             f"constexpr std::uint32_t SCALE_DESIGN_KEY_PX = {SOFTKEY};"]
+    for lang in LANGS:
+        pool = pools[lang]
+        e = scale_map(pool)
+        aux = aux_offsets(pool)
+        L = lang.upper()
+        lines.append(f"constexpr std::uint32_t SCALE_ENTRY_COUNT_{L} = {len(e)};")
+        lines.append(f"constexpr ScaleEntry SCALE_MAP_{L}[SCALE_ENTRY_COUNT_{L}] = {{")
+        row = []
+        for (o, k, w, h) in e:
+            assert w < 256 and h < 256
+            row.append(f"{{{o},{k},{w},{h}}}")
+            if len(row) == 8:
+                lines.append("    " + ", ".join(row) + ",")
+                row = []
+        if row:
             lines.append("    " + ", ".join(row) + ",")
-            row = []
-    if row:
-        lines.append("    " + ", ".join(row) + ",")
-    lines += ["};"]
-    lines.append("/// AUX-N funkció objektumok (kezdet, hossz) – VT2 terminálnál String Variable-re cserélve")
-    lines.append("struct AuxObjectSpan { std::uint32_t offset; std::uint16_t len; };")
-    lines.append(f"constexpr std::uint32_t AUX_OBJECT_COUNT = {len(aux)};")
-    lines.append(f"constexpr AuxObjectSpan AUX_OBJECTS[{max(1, len(aux))}] = {{" +
-                 ", ".join(f"{{{o},{n}}}" for o, n in aux) + "};")
-    lines += ["} // namespace vt", ""]
+        lines += ["};"]
+        lines.append(f"constexpr std::uint32_t AUX_OBJECT_COUNT_{L} = {len(aux)};")
+        lines.append(f"constexpr AuxObjectSpan AUX_OBJECTS_{L}[{max(1, len(aux))}] = {{" +
+                     ", ".join(f"{{{o},{n}}}" for o, n in aux) + "};")
+    lines += ["/// egy nyelvi pool méretezési táblái",
+              "struct PoolTables { const ScaleEntry *scale; std::uint32_t scale_count; const AuxObjectSpan *aux; "
+              "std::uint32_t aux_count; };",
+              "constexpr PoolTables POOL_TABLES[2] = {"]
+    for lang in LANGS:
+        L = lang.upper()
+        lines.append(f"    {{SCALE_MAP_{L}, SCALE_ENTRY_COUNT_{L}, AUX_OBJECTS_{L}, AUX_OBJECT_COUNT_{L}}},")
+    lines += ["};", "} // namespace vt", ""]
     return "\n".join(lines)
 
 
+def build_other_language(lang: str) -> dict:
+    """A modul újrafuttatása a megadott nyelven (külön névtérben); a névtér a generált objektumokkal."""
+    import runpy
+    return runpy.run_path(str(Path(__file__)), init_globals={"POOL_LANG": lang}, run_name=f"pool_{lang}")
+
+
+def check_same_structure(ns: dict) -> list[str]:
+    """Az angol pool szerkezete a magyarral azonos: ugyanazok az objektumok, típusok, nevek, táblák."""
+    errs = []
+    other = ns["P"]
+    if other.names != P.names:
+        errs.append("eltérő objektumnevek / azonosítók")
+    if sorted(other.objs) != sorted(P.objs):
+        errs.append("eltérő objektumazonosítók")
+    else:
+        for ident, o in P.objs.items():
+            if other.objs[ident].type != o.type:
+                errs.append(f"eltérő típus: {ident}")
+    for name in ("ARRAYS", "CUSTOM_INPUTS", "PAGE_MASK", "PBTN", "GROUP_MASK", "K_PAGE", "K_GROUP", "SK_MAIN"):
+        if ns[name] != globals()[name]:
+            errs.append(f"eltérő {name}")
+    return errs
+
+
 def main():
-    data = P.binary()
+    data = {"hu": P.binary()}
+    en = build_other_language("en")
+    errs = check_same_structure(en)
+    if en["MISSING"]:
+        errs.append("hiányzó angol fordítás (tools/i18n/en_vt.py):\n    " +
+                    "\n    ".join(repr(m) for m in sorted(en["MISSING"])))
+    if en["OVERFLOW"]:
+        errs.append("az angol felirat nem fér el:\n    " + "\n    ".join(en["OVERFLOW"]))
+    if errs:
+        print("HIBA – angol pool:\n  " + "\n  ".join(errs), file=sys.stderr)
+        return 1
+    data["en"] = en["P"].binary()
     hdr = header_text(data)
+    if en["header_text"](data) != hdr:
+        print("HIBA – a vt_ids.hpp nyelvenként eltérne", file=sys.stderr)
+        return 1
+    sc = scale_header({"hu": P, "en": en["P"]})
+    outs = [(OUT_IOP, data["hu"]), (OUT_IOP_EN, data["en"])]
     if "--check" in sys.argv:
-        sc = scale_header(P)
-        ok = OUT_IOP.exists() and OUT_IOP.read_bytes() == data and OUT_HPP.exists() and \
+        ok = all(f.exists() and f.read_bytes() == b for f, b in outs) and OUT_HPP.exists() and \
             OUT_HPP.read_text(encoding="utf-8") == hdr and OUT_SCALE.exists() and \
             OUT_SCALE.read_text(encoding="utf-8") == sc
-        print("object pool naprakész" if ok else "object_pool.iop / vt_ids.hpp ELAVULT – futtasd: "
+        print("object pool naprakész" if ok else "object_pool*.iop / vt_ids.hpp ELAVULT – futtasd: "
               "python tools/pool/generate_pool.py", file=sys.stdout if ok else sys.stderr)
         return 0 if ok else 1
     OUT_IOP.parent.mkdir(parents=True, exist_ok=True)
-    OUT_IOP.write_bytes(data)
+    for f, b in outs:
+        f.write_bytes(b)
     OUT_HPP.write_text(hdr, encoding="utf-8")
-    OUT_SCALE.write_text(scale_header(P), encoding="utf-8")
+    OUT_SCALE.write_text(sc, encoding="utf-8")
     pics = sum(1 for o in P.objs.values() if o.type == T_PIC)
-    print(f"Object pool: {len(P.objs)} objektum ({pics} kép), {len(data)} bájt → {OUT_IOP.relative_to(ROOT)}")
+    for lang, f in (("hu", OUT_IOP), ("en", OUT_IOP_EN)):
+        print(f"Object pool ({lang}): {len(P.objs)} objektum ({pics} kép), {len(data[lang])} bájt → "
+              f"{f.relative_to(ROOT)}")
     if "--preview" in sys.argv:
+        import types
         import preview
         preview.render_all(sys.modules[__name__], PREVIEW_DIR)
+        preview.render_all(types.SimpleNamespace(**en), PREVIEW_DIR / "en")
     return 0
 
 

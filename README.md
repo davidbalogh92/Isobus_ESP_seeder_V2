@@ -70,8 +70,18 @@ resulting from building, wiring or installing it, or from moving the machine wit
 | External display | 5" display next to the machine ([Isobus_ExtDisplay_esp32](https://github.com/davidbalogh92/Isobus_ExtDisplay_esp32)) on the same ISOBUS (Proprietary A, `docs/ext_display_spec.md`): tank, lamps, Wi-Fi, fan speed and the full crank test; STOP / heartbeat loss stops the motor at once |
 | Wi-Fi service mode | Wi-Fi (AP) is **off by default**; switched on from the VT menu, the external display, the web (over Ethernet) or by holding the IN8 button for 3 s at power-up; switches itself off after the set idle time and when the machine is lowered |
 | Operation | VT (ESC-style icons, grey background), web (Ethernet always, Wi-Fi in service mode), **Windows program SeederVT**, OTA updates |
+| Language | **Hungarian and English**: the controller asks the terminal for its language (ISOBUS Language Command). A terminal set to Hungarian gets the Hungarian user interface; any other language – or a terminal that sends no language – gets **English**. The web and the Windows program follow the same language. Settings → System → **Language** can force Hungarian or English |
 
-The user interface on the terminal and on the web is in Hungarian.
+### Language
+
+* The firmware contains the VT object pool twice (Hungarian and English, same objects). Before the upload the
+  controller requests the terminal's language; if it does not answer within 3 s, the English pool is used.
+  If the operator changes the language on the terminal later, the controller reconnects with the other pool.
+* The web and the Windows program show the controller's language (the Windows program can also be set to
+  Hungarian / English on its System tab). Status messages, alarms, parameter names and help texts are translated;
+  the controller's event log stays in Hungarian.
+* Without a terminal (bench, web only) the language stays as it was; set Settings → System → Language to
+  English to force it.
 
 ### Terminal screens
 
@@ -180,6 +190,7 @@ tűzért vagy sérülésért felelősséget nem vállalok.
 | AUX-N (joystick) | VT3+ terminálon a joystick / gombdoboz gombjai a terminál **AUX hozzárendelés** menüjében köthetők: Vetés BE/KI · Adagoló 1 · Adagoló 2 · Automata szakaszolás · Előírt + · Előírt − · Előírt 100% · Leforgatás (nyomva tartva) · Lámpa 1 · Lámpa 2 · Szétnyitás/nyomjelző · Visszafúvás · Nyugtázás. A gomb lenyomása ugyanazt teszi, mint a VT-n az azonos softkey; a hozzárendelés eszközönként megmarad (újraindítás, OTA után is). VT2 terminálon a funkciók nem jelennek meg. A saját **Touch Joystick** a gombjain a hozzárendelt funkció ikonját, nevét és a kapcsolók be/ki állapotát is mutatja (a gép küldi: PGN 0xFFA5, `protocol/aux_label_protocol.h`) |
 | Windows-program | **SeederVT** (`VETOGEP_WINDOWS_vXXX.exe`, telepítés nélkül fut): a **Terminál** fül pontosan a VT képét adja (ugyanabból a poolból, egérrel / érintéssel / F1–F10), mellette Diagnosztika (teljes élő állapot, változások kiemelve, AUX-N próbagombok), Napló, Felvétel (CSV, trend, riasztáskor pillanatkép) és Rendszer (OTA, beállítás export / import, lábkiosztás). ISOBUS terminál nélkül is teljes értékű kezelés |
 | Kezelés | VT (softkey + gombos menü + beviteli mezők, ESC stílusú ikonok, szürke háttér), web (Etherneten mindig, WiFi-n szerviz módban: telefon / tablet), OTA frissítés, **külső kijelző** (CAN) |
+| Nyelv | **magyar és angol**: a vezérlő megkérdezi a terminál nyelvét (ISOBUS Language Command). Magyar nyelvű terminálon magyar a felület, **minden más nyelvnél – vagy ha a terminál nem küld nyelvet – angol**. A web és a Windows-program ugyanezt a nyelvet használja. Beállítások → Rendszer → **Nyelv / Language**: Automatikus (alap) / Magyar / English |
 | Külső kijelző | a gép mellé szerelt 5"-os kijelző ([Isobus_ExtDisplay_esp32](https://github.com/davidbalogh92/Isobus_ExtDisplay_esp32)) ugyanazon az ISOBUS-on, Proprietary A üzenetekkel (`docs/ext_display_spec.md`, protokoll: `protocol/ext_display_protocol.h` – a kijelző repó változatlan másolata). 1. kör: képességek (5 s), gépállapot / szívverés (200 ms: munkakapcsoló, mozog, adagolás, WiFi, lámpák, sebesség), a kijelző szívverésének figyelése (1 s időkorlát, STOP gomb → a motoros leforgatás / önhangolás / beszorulás-próba azonnal leáll), nyugta minden parancsra, **munkalámpák** (ki / be / vált), **WiFi szerviz mód**, **tartálytöltet** (beállít / hozzátankol / nulláz, 0xA0 állapot). A leforgatás üzenetekre egyelőre „tiltva, a funkció nincs” a válasz (2. kör). Ha a kijelző nincs a buszon, minden úgy működik, mint eddig |
 | WiFi szerviz mód | a WiFi (AP) **alapból KI**; bekapcsolás: VT menü → **WiFi**, külső kijelző, web (Etherneten), vagy az IN8 gomb bekapcsoláskori 3 s-os nyomva tartása. Magától kikapcsol a beállított tétlenség után (alap 20 perc, 5–60, Beállítások → Rendszer), kliens csatlakozása vagy OTA alatt nem. Aktív munkakapcsolónál nem kapcsolható be, és a gép leengedésekor lekapcsol. A főképernyő bal felső sarkában ikon a hátralévő perccel. A web Etherneten (192.168.5.130) mindig elérhető |
 | Külső kijelző | CAN-en (Proprietary A, `docs/ext_display_spec.md`): tartály, lámpák, WiFi, turbina fordulat (ha van min. / max. riasztási határ), és a **teljes leforgatás** – ugyanaz a leforgatás, mint a VT-n és a weben (adagoló, fordulatszám, nullázás, részmérések, mérleg, mentés, másolás); motoros hajtásnál a kijelző Forgat / START gombja nyomva tartva forgat, elengedésre, STOP-ra vagy 600 ms szívverés-kimaradásra megáll |
@@ -296,6 +307,18 @@ WiFi), csatlakozz a `VETOGEP-xxxx` hálózathoz (jelszó alapból `12345678`), n
 címet → Rendszer → Firmware frissítés → `…_OTA.bin`. A FULL fájlt
 az OTA oldal elutasítja. Hibás új firmware esetén a bootloader visszaáll az előzőre.
 
+### Nyelv (magyar / angol)
+
+* A firmware-ben a VT object pool kétszer van meg (magyar és angol, azonos objektumokkal). Feltöltés előtt a
+  vezérlő lekéri a terminál nyelvét; ha 3 s-on belül nem válaszol, az angol pool megy fel. Ha a kezelő később
+  átállítja a terminál nyelvét, a vezérlő a másik poollal újracsatlakozik (a terminál mindkettőt tárolhatja).
+* A web és a Windows-program a vezérlő nyelvét mutatja (a Windows-program a Rendszer fülön magyarra / angolra
+  is állítható). Az állapotsor-üzenetek, riasztások, paraméternevek és súgók is fordítva jönnek; a vezérlő
+  eseménynaplója magyar marad.
+* Terminál nélkül (asztali próba, csak web) a nyelv marad, ami volt; angolra a Beállítások → Rendszer → Nyelv
+  = English állítja.
+* A diagnosztikán látszik a terminál nyelvkódja és a feltöltött pool nyelve.
+
 ### Windows-program (SeederVT)
 
 A kiadásban: `VETOGEP_WINDOWS_vXXX.exe` – egyetlen fájl, telepítés és .NET nélkül fut (Windows 10/11, 64 bit).
@@ -332,7 +355,8 @@ Hungarian. / A kód-megjegyzések és a dokumentáció magyarul vannak.
 
 ```
 python tools/gen_params.py                 # parameter table → include/seeder/params_gen.hpp + docs/PARAMETEREK_HU.md
-python tools/pool/generate_pool.py --preview   # VT object pool + vt_ids.hpp + previews
+python tools/pool/generate_pool.py --preview   # VT object pool (Hungarian + English) + vt_ids.hpp + previews
+python tools/gen_i18n.py                   # English dictionary → firmware, web/index.html, Windows program
 python -m unittest discover -s tests/python    # pool and release tests
 cmake -S host -B build-host && cmake --build build-host -j && ctest --test-dir build-host --output-on-failure
 ```
