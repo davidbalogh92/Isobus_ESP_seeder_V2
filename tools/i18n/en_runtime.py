@@ -351,6 +351,16 @@ EN = {
     "Hangjelző (a panelen)": "Buzzer (on the board)",
     "leforgatás: fordulatonként rövid, célnál hosszú": "calibration: short per revolution, long at the target",
 
+    # --- AgIsoImplementBase: miért állt le / miért nem indul a gép
+    "Nincs ISOBUS cím: a gép leállt": "No ISOBUS address: machine stopped",
+    "Megszakadt a terminál kapcsolata: a gép leállt": "Terminal connection lost: machine stopped",
+    "ISOBUS STOP gomb: a gép leállt": "ISOBUS STOP button: machine stopped",
+    "Hibás képernyő a terminálon: a gép leállt": "Screen error on the terminal: machine stopped",
+    "Az ISOBUS STOP gomb nyomva": "The ISOBUS STOP button is pressed",
+    "Nem indítható: nincs terminálkapcsolat": "Cannot start: no terminal connection",
+    "Indításhoz emeld ki, majd engedd le a gépet": "To start, lift the machine and lower it again",
+    "A motor csak álló gépen, a gép képernyőjéről forgatható": "The motor only turns with the machine standing, from its own screen",
+
     # --- Task Controller DDOP feliratok (ASCII, legfeljebb 32 karakter)
     "Vetogep ESP32": "Seeder ESP32",
     "Vetogep": "Seeder",

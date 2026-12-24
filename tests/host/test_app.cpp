@@ -1,5 +1,5 @@
-// Az ISOBUS alkalmazásréteg tiszta függvényeinek unit tesztjei: TC geometria, kondenzált
-// munkaállapot, DDOP felépítés minden gépváltozatra, VT szövegkódolás, geometria-vázlat választás.
+// Az ISOBUS alkalmazásréteg tiszta függvényeinek unit tesztjei: TC geometria,
+// DDOP felépítés minden gépváltozatra, VT szövegkódolás, geometria-vázlat választás.
 #include "aux_n.hpp"
 #include "aux_label_protocol.h"
 #include "ext_display.hpp"
@@ -7,7 +7,8 @@
 #include "keya.hpp"
 #include "pool_scaler.hpp"
 #include "seeder_app.hpp"
-#include "tc_link.hpp"
+#include "seeder_implement.hpp"
+#include "device_description.hpp"   // AgIsoImplementBase: a teljes DDOP építője
 #include "vt_ui.hpp"
 #include "vt_sink.hpp"
 #include "seeder/vt_ids.hpp"
@@ -74,12 +75,12 @@ TEST(geometry_mounted) {
     s.geo_b_m = 1.5f;
     s.geo_y_m = 0.2f;
     normalize(s);
-    const auto g = app::make_tc_geometry(s);
-    CHECK(g.connector_type == 3);
-    CHECK(g.connector_x_mm == 0);
-    CHECK(g.boom_x_mm == -1500);
-    CHECK(g.boom_y_mm == 200);
-    CHECK(!g.has_pivot);
+    const auto g = app::make_geometry(s);
+    CHECK(g.connector == agiso::Connector::ThreePointMounted);
+    CHECK(g.connectorX_mm == 0);
+    CHECK(g.boomX_mm == -1500);
+    CHECK(g.boomY_mm == 200);
+    CHECK(!g.pivotX_mm);
 }
 
 TEST(geometry_trailed_drawbar) {
@@ -88,11 +89,11 @@ TEST(geometry_trailed_drawbar) {
     s.geo_b_m = 4.0f;
     s.geo_c_m = 3.0f;
     normalize(s);
-    const auto g = app::make_tc_geometry(s);
-    CHECK(g.connector_type == 1);
-    CHECK(g.connector_x_mm == 3000);   // vonópont a tengely előtt
-    CHECK(g.boom_x_mm == -1000);       // csoroszlyák 1 m-rel a tengely mögött
-    CHECK(!g.has_pivot);
+    const auto g = app::make_geometry(s);
+    CHECK(g.connector == agiso::Connector::Drawbar);
+    CHECK(g.connectorX_mm == 3000);   // vonópont a tengely előtt
+    CHECK(g.boomX_mm == -1000);       // csoroszlyák 1 m-rel a tengely mögött
+    CHECK(!g.pivotX_mm);
 }
 
 TEST(geometry_steering_drawbar_has_pivot) {
@@ -102,97 +103,165 @@ TEST(geometry_steering_drawbar_has_pivot) {
     s.geo_b_m = 2.0f;
     s.geo_c_m = 3.0f;
     normalize(s);
-    const auto g = app::make_tc_geometry(s);
-    CHECK(g.connector_type == 2);
-    CHECK(g.has_pivot);
-    CHECK(g.pivot_x_mm == 3000);
-    CHECK(g.connector_x_mm == 4000);
-    CHECK(g.boom_x_mm == 1000);
+    const auto g = app::make_geometry(s);
+    CHECK(g.connector == agiso::Connector::ThreePointSemiMounted);
+    CHECK(g.pivotX_mm == 3000);
+    CHECK(g.connectorX_mm == 4000);
+    CHECK(g.boomX_mm == 1000);
 }
 
 TEST(connector_types) {
-    CHECK(app::connector_type_for(0) == 3);
-    CHECK(app::connector_type_for(1) == 2);
-    CHECK(app::connector_type_for(2) == 1);
-    CHECK(app::connector_type_for(3) == 4);
-    CHECK(app::connector_type_for(4) == 8);
-    CHECK(app::connector_type_for(99) == 3);   // ismeretlen → hárompont
+    CHECK(static_cast<int>(app::connector_type_for(0)) == 3);
+    CHECK(static_cast<int>(app::connector_type_for(1)) == 2);
+    CHECK(static_cast<int>(app::connector_type_for(2)) == 1);
+    CHECK(static_cast<int>(app::connector_type_for(3)) == 4);
+    CHECK(static_cast<int>(app::connector_type_for(4)) == 8);
+    CHECK(static_cast<int>(app::connector_type_for(99)) == 3);   // ismeretlen → hárompont
 }
 
-TEST(sections_left_right_offsets) {
+TEST(sections_left_to_right) {
     Settings s = default_settings();       // 6 m, 2 szakasz, 3 + 3 m
     normalize(s);
-    auto g = app::make_tc_geometry(s);
-    CHECK(g.sections == 2);
-    CHECK(g.sec_w_mm[0] == 3000 && g.sec_w_mm[1] == 3000);
-    CHECK(g.sec_y_mm[0] == -1500 && g.sec_y_mm[1] == 1500);
-    // aszimmetrikus: 2,5 + 3,5 m
+    auto g = app::make_geometry(s);
+    CHECK(g.sections.size() == 2);
+    CHECK(g.sections[0].width_mm == 3000 && g.sections[1].width_mm == 3000);
+    // aszimmetrikus: 2,5 + 3,5 m (az Y eltolást az alap számolja ebből, balról jobbra)
     s.sec_w1 = 2.5f;
     normalize(s);
-    g = app::make_tc_geometry(s);
-    CHECK(g.sec_w_mm[0] == 2500 && g.sec_w_mm[1] == 3500);
-    CHECK(g.sec_y_mm[0] == -1750 && g.sec_y_mm[1] == 1250);
-    CHECK(g.sec_w_mm[0] + g.sec_w_mm[1] == g.width_mm);
+    g = app::make_geometry(s);
+    CHECK(g.sections[0].width_mm == 2500 && g.sections[1].width_mm == 3500);
+    CHECK(g.width_mm() == 6000);
 }
 
 TEST(single_section_full_width) {
     Settings s = default_settings();
     s.section_count = 1;
     normalize(s);
-    const auto g = app::make_tc_geometry(s);
-    CHECK(g.sections == 1);
-    CHECK(g.sec_w_mm[0] == 6000);
-    CHECK(g.sec_y_mm[0] == 0);
+    const auto g = app::make_geometry(s);
+    CHECK(g.sections.size() == 1);
+    CHECK(g.sections[0].width_mm == 6000);
     // első/hátsó soros két adagoló: egy szakasz
     s = default_settings();
     s.meter_layout = 1;
     normalize(s);
-    CHECK(app::make_tc_geometry(s).sections == 1);
+    CHECK(app::make_geometry(s).sections.size() == 1);
 }
 
-TEST(condensed_work_state) {
-    bool on[2] = {true, false};
-    const std::uint32_t v = app::condensed_state(on, 2);
-    CHECK((v & 0x3u) == 1u);
-    CHECK(((v >> 2) & 0x3u) == 0u);
-    CHECK((v >> 4) == 0x0FFFFFFFu);          // a nem létező szakaszok: 11
-    bool none[1] = {false};
-    CHECK(app::condensed_state(none, 0) == 0xFFFFFFFFu);
-}
-
-TEST(ddop_builds_for_all_variants) {
-    for (int meters = 1; meters <= 2; ++meters)
-        for (int sections = 1; sections <= 2; ++sections)
-            for (int hitch = 0; hitch < 5; ++hitch)
-                for (int sec = 0; sec <= 1; ++sec)
-                    for (int geo = 0; geo <= 1; ++geo) {
-                        Settings s = default_settings();
-                        s.meter_count = meters;
-                        s.section_count = sections;
-                        s.hitch_type = hitch;
-                        s.tc_sec = sec;
-                        s.tc_geo = geo;
-                        normalize(s);
-                        isobus::DeviceDescriptorObjectPool p;
-                        const bool ok = app::build_ddop(p, s, 0x123456789ABCDEFull);
-                        CHECK(ok);
-                        if (!ok)
-                            std::printf("  DDOP hiba: adagoló %d, szakasz %d, csatl. %d, sec %d, geo %d\n", meters,
-                                        sections, hitch, sec, geo);
-                    }
-}
-
-TEST(ddop_rebuild_is_repeatable) {
+TEST(section_control_only_with_tc_as_source) {
     Settings s = default_settings();
+    s.tc_sec = 1;
+    s.sec_src = 1;
+    CHECK(app::make_geometry(s).sectionControl);
+    s.sec_src = 2;   // AgOpenGPS szakaszol: a TC-nek nem ajánljuk fel
+    CHECK(!app::make_geometry(s).sectionControl);
+}
+
+namespace {
+/// egy vetőgép az AgIsoImplementBase szemével, busz nélkül
+struct ImplementRig {
+    app::Shared shared;
+    app::AuxN aux{[](std::uint16_t, std::uint8_t) {}};
+    app::SeederImplement implement{shared, aux, {}};
+    explicit ImplementRig(Settings s) {
+        normalize(s);
+        shared.core.load(s, Persistent{});
+        static const std::uint8_t POOL[256] = {};
+        implement.set_pools({POOL, sizeof(POOL)}, {POOL, sizeof(POOL)});
+    }
+    std::vector<std::uint8_t> ddop(const char *lang) {
+        std::vector<std::uint8_t> bytes;
+        const auto pool = agiso::build_device_description(implement, isobus::NAME(0x123456789ABCDEFull), lang);
+        if (!pool || !pool->generate_binary_object_pool(bytes)) bytes.clear();
+        return bytes;
+    }
+};
+} // namespace
+
+TEST(implement_complete_for_all_variants) {
+    for (int drive = 0; drive <= 1; ++drive)
+        for (int meters = 1; meters <= 2; ++meters)
+            for (int sections = 1; sections <= 2; ++sections)
+                for (int hitch = 0; hitch < 5; ++hitch)
+                    for (int sec = 0; sec <= 1; ++sec)
+                        for (int geo = 0; geo <= 1; ++geo) {
+                            Settings s = default_settings();
+                            s.drive_type = drive;
+                            s.meter_count = meters;
+                            s.section_count = sections;
+                            s.hitch_type = hitch;
+                            s.tc_sec = sec;
+                            s.tc_geo = geo;
+                            ImplementRig rig(s);
+                            // az alap ezt nézi meg induláskor: minden kötelező adat megvan-e
+                            const auto missing = agiso::ImplementRuntime::check(rig.implement);
+                            CHECK(missing.empty());
+                            for (const auto &m : missing) std::printf("  hiányzik: %s\n", m.c_str());
+                            CHECK(!rig.ddop("hu").empty());
+                            CHECK(!rig.ddop("en").empty());
+                        }
+}
+
+TEST(ddop_repeatable_and_translated) {
+    ImplementRig rig(default_settings());
+    const auto hu = rig.ddop("hu"), en = rig.ddop("en");
+    auto contains = [](const std::vector<std::uint8_t> &b, const std::string &t) {
+        return std::search(b.begin(), b.end(), t.begin(), t.end()) != b.end();
+    };
+    CHECK(hu == rig.ddop("hu"));
+    CHECK(contains(hu, "Vetosor") && contains(hu, "Adagolo 2"));
+    CHECK(contains(en, "Boom") && !contains(en, "Vetosor") && !contains(en, "Adagolo"));
+}
+
+TEST(rates_only_with_a_motor) {
+    Settings s = default_settings();
+    s.tc_enable = s.tc_geo = 1;
+    s.drive_type = 0;
+    ImplementRig ground(s);
+    CHECK(ground.implement.capabilities().groundDrive && ground.implement.capabilities().rateChannels == 0);
+    CHECK(!ground.implement.tc_write(1000, 6, 15000));
+    s.drive_type = 1;
+    ImplementRig electric(s);
+    CHECK(!electric.implement.capabilities().groundDrive && electric.implement.capabilities().rateChannels == 2);
+    CHECK(electric.implement.tc_write(1000, 6, 15000));
+    CHECK(!electric.implement.tc_write(2, 6, 15000));   // nem adagoló
+}
+
+TEST(ground_drive_needs_permission) {
+    // talajhajtás: engedély nélkül a kuplung old, akkor is, ha a gép lent van és halad
+    app::Shared shared;
+    Settings s = default_settings();
+    s.drive_type = 0;
+    s.clutch_lift = 1;   // „nem old” kiemeléskor
+    s.speed_src = 3;
     normalize(s);
-    isobus::DeviceDescriptorObjectPool p;
-    std::vector<std::uint8_t> a, b;
-    CHECK(app::build_ddop(p, s, 1));
-    CHECK(p.generate_binary_object_pool(a));
-    CHECK(app::build_ddop(p, s, 1));          // ugyanazon a poolon újraépítve
-    CHECK(p.generate_binary_object_pool(b));
-    CHECK(a == b);
-    CHECK(!a.empty());
+    shared.core.load(s, Persistent{});
+    TickInputs in;
+    in.work_contact = true;
+    for (int i = 0; i < 20; ++i) shared.core.tick(in);
+    CHECK(shared.core.outputs().clutch_drive[0]);
+    in.permission = false;
+    shared.core.tick(in);
+    CHECK(!shared.core.outputs().clutch_drive[0] && !shared.core.outputs().clutch_drive[1]);
+}
+
+TEST(joystick_left_on_is_no_press) {
+    Settings s = default_settings();
+    app::Shared shared;
+    shared.core.load(s, Persistent{});
+    int actions = 0;
+    app::AuxN aux([&](std::uint16_t, std::uint8_t) { ++actions; });
+    app::SeederImplement implement(shared, aux, {});
+    agiso::AuxEvent e;
+    e.functionId = vt::AUX_MASTER;
+    e.value1 = 1;
+    implement.on_aux_event(e);   // bekapcsolva maradt gomb ismételt állapota
+    CHECK(actions == 0);
+    e.activated = true;
+    implement.on_aux_event(e);
+    CHECK(actions == 1);
+    e.activated = false;
+    implement.on_aux_event(e);   // ugyanaz a lenyomás ismételve
+    CHECK(actions == 1);
 }
 
 TEST(latin1_conversion) {

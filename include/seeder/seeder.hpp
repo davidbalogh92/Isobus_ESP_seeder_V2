@@ -241,6 +241,7 @@ struct TickInputs {
     AogInput aog;
     bool tc_connected = false;
     bool crank_button = false;         ///< gépre szerelt leforgató gomb (IN8) zárva
+    bool permission = true;            ///< talajhajtás: az ISOBUS-alap engedélye (elektromosnál a vetés BE gomb dönt)
     bool motor_fault[MAX_METERS] = {false, false};   ///< CAN-motor: hiba vagy nincs kapcsolat (Keya)
     float pressure_v = -1.0f;          ///< ADS1115 feszültség (V), < 0 = nincs adat
     float temp_c[2] = {-300.0f, -300.0f}; ///< DS18B20: [0] olajtartály, [1] hűtő kimenet; < -100 = nincs
@@ -404,6 +405,12 @@ public:
     // --- kezelőparancsok (VT softkey, web) ---
     void set_master(bool on);
     void toggle_master() { set_master(!master_); }
+    bool master() const { return master_; }          ///< elektromos hajtás: vetés BE (a parancs óta, ciklus nélkül is)
+    /// minden mozgás leállítása (ISOBUS STOP gomb, elveszett terminál…): újraindítani csak a kezelő tudja
+    void stop_all();
+    /// álló gépen motort forgató művelet fut vagy indulna (leforgatás, önhangolás, beszorulás-próba, csőfeltöltés)
+    bool service_requested() const;
+    bool meter_enabled(int i) const { return i >= 0 && i < MAX_METERS && meter_enable_[i]; }
     void toggle_meter(int i);
     void set_meter(int i, bool on);
     void toggle_section_auto();

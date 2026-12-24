@@ -8,23 +8,18 @@
 #include "aux_n.hpp"
 #include "ext_display.hpp"
 #include "aux_label_protocol.h"
-#include "aux_vt_client.hpp"
 #include "keya.hpp"
 #include "wifi_service.hpp"
-#include "pool_scaler.hpp"
-#include "tc_link.hpp"
+#include "seeder_implement.hpp"
 #include "vt_sink.hpp"
 #include "vt_ui.hpp"
 
 #include "seeder/vt_ids.hpp"
 
-#include "isobus/isobus/can_NAME.hpp"
 #include "isobus/isobus/can_NAME_filter.hpp"
 #include "isobus/isobus/can_network_manager.hpp"
 #include "isobus/isobus/can_partnered_control_function.hpp"
-#include "isobus/isobus/isobus_speed_distance_messages.hpp"
 #include "isobus/isobus/isobus_virtual_terminal_client.hpp"
-#include "isobus/isobus/nmea2000_message_interface.hpp"
 #include "isobus/utility/system_timing.hpp"
 
 #include <cmath>
@@ -38,67 +33,6 @@ using seeder::tr;
 #endif
 
 namespace app {
-
-#ifndef SEEDER_IDENTITY_NUMBER
-#define SEEDER_IDENTITY_NUMBER 0x15EED
-#endif
-// Gyártókód 0: kizárólag fejlesztési/kísérleti célra (a vetőgép-monitorral a Müller terminál elfogadta).
-#ifndef SEEDER_MANUFACTURER_CODE
-#define SEEDER_MANUFACTURER_CODE 0
-#endif
-
-namespace {
-// A pool feltöltése darabokban: az első darab kérésekor (ekkor a VT méretei már ismertek) rögzítjük a
-// terminál maszk- és softkey-méretét, és minden darabot ebből méretezünk (pool_scaler) – a pool teljes
-// másolata nélkül, mert PSRAM nélküli panelen (RCv1.7) a ~180 kB-os másolatnak nincs hely, és a
-// feltöltés elakadt (RTS / CTS után nem ment adat).
-// A könyvtár saját méretezése a softkey-képeket a maszk arányában nagyítja, ami nem négyzetes /
-// eltérő arányú softkey-knél (pl. Müller / Dammann HD12, Touch1200) kilógó ikonokat ad.
-struct PoolSource {
-    const std::uint8_t *pool = nullptr;
-    std::uint32_t size = 0;
-    const vt::PoolTables *tables = &vt::POOL_TABLES[0];   ///< a pool nyelvének méretezési táblái
-    ScaleTarget target;
-    bool ready = false;
-};
-PoolSource g_pool;
-
-bool pool_chunk(std::uint32_t, std::uint32_t offset, std::uint32_t n, std::uint8_t *buf, void *parent) {
-    if (!g_pool.pool) return false;
-    if (offset == 0 || !g_pool.ready) {
-        ScaleTarget t;
-        if (auto *vt = static_cast<isobus::VirtualTerminalClient *>(parent)) {
-            t.mask_px = vt->get_number_x_pixels();
-            t.key_w = vt->get_softkey_x_axis_pixels();
-            t.key_h = vt->get_softkey_y_axis_pixels();
-            t.font_supported = [vt](std::uint8_t c) {
-                return vt->get_font_size_supported(static_cast<isobus::VirtualTerminalClient::FontSize>(c));
-            };
-            t.aux_objects = vt->get_connected_vt_version() != isobus::VirtualTerminalClient::VTVersion::Version2OrOlder;
-        }
-        g_pool.target = std::move(t);
-        g_pool.ready = true;
-    }
-    return scale_pool_range(g_pool.pool, g_pool.size, *g_pool.tables, g_pool.target, offset, n, buf);
-}
-
-// AUX-N hozzárendelések betöltése / mentése (a VT kliens hívja, context = AuxN)
-using AuxFn = isobus::VirtualTerminalClient::AssignedAuxiliaryFunction;
-std::vector<AuxFn> aux_load(std::uint64_t name, std::uint16_t model, void *ctx) {
-    std::vector<AuxFn> r;
-    if (!ctx) return r;
-    for (const auto &a : static_cast<AuxN *>(ctx)->load(name, model))
-        r.emplace_back(a.function, a.input, static_cast<isobus::VirtualTerminalClient::AuxiliaryTypeTwoFunctionType>(a.type));
-    return r;
-}
-void aux_store(std::uint64_t name, std::uint16_t model, const std::vector<AuxFn> &list, void *ctx) {
-    if (!ctx) return;
-    std::vector<AuxAssignment> v;
-    for (const auto &a : list)
-        v.push_back({a.functionObjectID, a.inputObjectID, static_cast<std::uint8_t>(a.functionType)});
-    static_cast<AuxN *>(ctx)->store(name, model, v);
-}
-} // namespace
 
 SeederApp::SeederApp(Shared &shared) : shared_(shared) {
     auto screen = std::make_unique<VirtualScreen>(vt::DM_MAIN);
@@ -148,6 +82,24 @@ SeederApp::SeederApp(Shared &shared) : shared_(shared) {
         VtUi *ui = ui_ ? ui_.get() : vui_.get();
         if (ui) ui->on_softkey(key, act);
     });
+    SeederImplement::Hooks hooks;
+    hooks.started = [this](agiso::ImplementRuntime &r) { bus_started(r); };
+    hooks.cycle = [this](const agiso::Inputs &in) {
+        if (control_due_) cycle(&in);
+    };
+    hooks.vt_event = [this](const agiso::VtEvent &e) {
+        const auto act = static_cast<std::uint8_t>(e.action);
+        if (e.type == agiso::VtEvent::Type::SoftKey) ui_->on_softkey(e.objectId, act);
+        else if (e.type == agiso::VtEvent::Type::Button) ui_->on_button(e.objectId, act);
+        else ui_->on_numeric(e.objectId, e.value);
+    };
+    snap_ = std::make_unique<Snapshot>();
+    implement_ = std::make_unique<SeederImplement>(shared_, *aux_, std::move(hooks));
+    runtime_ = std::make_unique<agiso::ImplementRuntime>(*implement_);
+}
+
+void SeederApp::set_unit(std::uint32_t identity_number, const std::string &serial, const std::string &hardware) {
+    implement_->set_unit(identity_number, serial, hardware);
 }
 
 void SeederApp::set_aux_storage(std::function<std::vector<std::uint8_t>()> load,
@@ -184,10 +136,7 @@ bool SeederApp::virtual_vt_event(const std::string &kind, std::uint16_t id, std:
     else return false;
     return true;
 }
-SeederApp::~SeederApp() {
-    // a VT kliens leállításkor még menthet AUX hozzárendelést (aux_ legyen még élő)
-    if (vt_) vt_->terminate();
-}
+SeederApp::~SeederApp() = default;   // a runtime_ szűnik meg elsőként: biztonságos állapot, AUX mentés, kilépés a buszról
 
 bool SeederApp::start(std::uint8_t can_channel, PoolImage hu, PoolImage en) {
     if (!hu.data || hu.size < 256 || !en.data || en.size < 256) return false;
@@ -213,153 +162,88 @@ bool SeederApp::start(std::uint8_t can_channel, PoolImage hu, PoolImage en) {
 
 bool SeederApp::do_start() {
     start_pending_ = false;
-    const std::uint8_t can_channel = can_channel_;
-    int ecu_instance = 0;
-    {
-        std::lock_guard<std::mutex> g(shared_.lock);
-        ecu_instance = shared_.core.settings().ecu_instance;
-    }
-    isobus::NAME name(0);
-    name.set_arbitrary_address_capable(true);
-    name.set_industry_group(2);   // mezőgazdasági
-    name.set_device_class(4);     // vetőgépek (Planters/Seeders)
-    name.set_function_code(static_cast<std::uint8_t>(isobus::NAME::Function::RateControl));
-    name.set_identity_number(SEEDER_IDENTITY_NUMBER + static_cast<unsigned>(ecu_instance));
-    name.set_ecu_instance(static_cast<std::uint8_t>(ecu_instance));
-    name.set_function_instance(0);
-    name.set_device_class_instance(0);
-    name.set_manufacturer_code(SEEDER_MANUFACTURER_CODE);
+    implement_->set_pools(pools_[0], pools_[1]);
+    capability_key_ = implement_->capability_key();
+    geometry_key_ = implement_->geometry_key();
+    applied_lang_ = -1;
+    // cím, VT és TC partner, diagnosztika, STOP gomb, sebességüzenetek, AUX-N, szakaszok: mind az alapé
+    started_ = runtime_->start(can_channel_);
+    ++uploads_;
+    return started_;
+}
 
-    ecu_ = isobus::CANNetworkManager::CANNetwork.create_internal_control_function(name, can_channel);
-    const std::vector<isobus::NAMEFilter> vt_filter = {
-        isobus::NAMEFilter(isobus::NAME::NAMEParameters::FunctionCode,
-                           static_cast<std::uint8_t>(isobus::NAME::Function::VirtualTerminal))};
-    const std::vector<isobus::NAMEFilter> tc_filter = {
-        isobus::NAMEFilter(isobus::NAME::NAMEParameters::FunctionCode,
-                           static_cast<std::uint8_t>(isobus::NAME::Function::TaskController)),
-        isobus::NAMEFilter(isobus::NAME::NAMEParameters::FunctionInstance, 0)};
-    vt_partner_ = isobus::CANNetworkManager::CANNetwork.create_partnered_control_function(can_channel, vt_filter);
-    tc_partner_ = isobus::CANNetworkManager::CANNetwork.create_partnered_control_function(can_channel, tc_filter);
-    // külső kijelző: saját NAME-mel jelentkezik (mezőgazdaság, funkciókód 135 „Operator Controls – Machine
-    // Specific”, gyártókód 0); a hiánya semmit nem befolyásol
-    const std::vector<isobus::NAMEFilter> disp_filter = {
-        isobus::NAMEFilter(isobus::NAME::NAMEParameters::IndustryGroup, 2),
-        isobus::NAMEFilter(isobus::NAME::NAMEParameters::FunctionCode, 135),
-        isobus::NAMEFilter(isobus::NAME::NAMEParameters::ManufacturerCode, 0)};
-    display_partner_ = isobus::CANNetworkManager::CANNetwork.create_partnered_control_function(can_channel, disp_filter);
-    if (display_partner_ && ecu_) {
-        display_partner_->add_parameter_group_number_callback(
-            EXTDISP_PGN,
-            [](const isobus::CANMessage &m, void *self) {
-                const auto &d = m.get_data();
-                static_cast<SeederApp *>(self)->ext_->on_frame(d.data(), d.size());
-            },
-            this, ecu_);
-        ext_->set_sender([this](const std::uint8_t *f) {
-            return isobus::CANNetworkManager::CANNetwork.send_can_message(
-                EXTDISP_PGN, f, EXTDISP_FRAME_LEN, ecu_, display_partner_, isobus::CANIdentifier::CANPriority::PriorityDefault6);
-        });
-    }
-    if (!ecu_ || !vt_partner_ || !tc_partner_ || !pools_[0].data || !pools_[1].data) return false;
-
-    vt_ = std::make_shared<app::AuxVtClient>(vt_partner_, ecu_);   // + aktív AUX hozzárendelések a joystick címkékhez
-    // a terminál nyelve (Language Command): a VT kliens a saját példányát csak az initialize()-ban indítaná,
-    // de a poolt a nyelv szerint választjuk, ezért már előtte figyeljük (lásd vt_language_step)
-    vt_->languageCommandInterface.initialize();
-    vt_initialized_ = false;
-    lang_wait_s_ = 0.0f;
-    lang_req_s_ = 1.0f;
+void SeederApp::bus_started(agiso::ImplementRuntime &runtime) {
+    ecu_ = runtime.get_control_function();
+    vt_ = runtime.get_vt();
+    vt_language_ = std::make_unique<isobus::LanguageCommandInterface>(ecu_, vt_->get_partner_control_function());
+    vt_language_->initialize();
     ui_ = std::make_unique<VtUi>(shared_, make_real_vt_sink(vt_));
     ui_->set_wifi_toggle([this] { wifi_request(!wifi_->on(), WifiService::Source::Vt); });
-    ui_->attach(*vt_);
-    // AUX-N: a terminál AUX menüjében a joystick gombjai a pool AUX funkcióihoz köthetők
-    vt_->set_auxiliary_assignment_callbacks(&aux_load, &aux_store, aux_.get());
-    vt_->set_auxiliary_functions_enabled(true);
-    vt_->get_auxiliary_function_event_dispatcher().add_listener(
-        [this](const isobus::VirtualTerminalClient::AuxiliaryFunctionEvent &e) {
-            aux_->on_input(e.function.functionObjectID, e.value1);
-        });
     vt_->get_auxiliary_assignment_failure_event_dispatcher().add_listener(
         [this](const isobus::VirtualTerminalClient::AuxiliaryAssignmentFailureEvent &e) {
             aux_->failed(static_cast<unsigned>(e.reason));
         });
-    // a VT kliens (vt_->initialize) a nyelv eldőltekor indul: vt_language_step → vt_begin
 
-    tc_ = std::make_unique<TcLink>(shared_, tc_partner_, ecu_);
-
-    // sebesség: csak figyelünk (nem küldünk sebességüzenetet)
-    speed_ = std::make_unique<isobus::SpeedMessagesInterface>(nullptr);
-    speed_->initialize();
-    nmea_ = std::make_unique<isobus::NMEA2000MessageInterface>(nullptr, false, false, false, false, false, false, false);
-    nmea_->initialize();
-    started_ = true;
-    return true;
+    // külső kijelző: saját NAME-mel jelentkezik (mezőgazdaság, funkciókód 135 „Operator Controls – Machine
+    // Specific”, gyártókód 0); a hiánya semmit nem befolyásol
+    if (display_partner_) isobus::CANNetworkManager::CANNetwork.deactivate_control_function(display_partner_);
+    const std::vector<isobus::NAMEFilter> disp_filter = {
+        isobus::NAMEFilter(isobus::NAME::NAMEParameters::IndustryGroup, 2),
+        isobus::NAMEFilter(isobus::NAME::NAMEParameters::FunctionCode, 135),
+        isobus::NAMEFilter(isobus::NAME::NAMEParameters::ManufacturerCode, 0)};
+    display_partner_ = isobus::CANNetworkManager::CANNetwork.create_partnered_control_function(can_channel_, disp_filter);
+    if (!display_partner_) return;
+    display_partner_->add_parameter_group_number_callback(
+        EXTDISP_PGN,
+        [](const isobus::CANMessage &m, void *self) {
+            const auto &d = m.get_data();
+            static_cast<SeederApp *>(self)->ext_->on_frame(d.data(), d.size());
+        },
+        this, ecu_);
+    ext_->set_sender([this](const std::uint8_t *f) {
+        return isobus::CANNetworkManager::CANNetwork.send_can_message(
+            EXTDISP_PGN, f, EXTDISP_FRAME_LEN, ecu_, display_partner_, isobus::CANIdentifier::CANPriority::PriorityDefault6);
+    });
 }
 
-seeder::IsobusSpeeds SeederApp::read_speeds() {
-    seeder::IsobusSpeeds r;
-    if (!speed_) return r;
-    const std::uint32_t now = isobus::SystemTiming::get_timestamp_ms();
-    auto age = [now](std::uint32_t ts) { return now >= ts ? now - ts : 0u; };
-    if (speed_->get_number_received_ground_based_speed_sources() > 0) {
-        auto m = speed_->get_received_ground_based_speed(0);
-        if (m) r.ground = {true, m->get_machine_speed() * 0.0036f, age(m->get_timestamp_ms())};
+void SeederApp::apply_settings() {
+    int ui_lang = 0;
+    {
+        std::lock_guard<std::mutex> g(shared_.lock);
+        ui_lang = shared_.core.settings().ui_lang;
     }
-    if (speed_->get_number_received_wheel_based_speed_sources() > 0) {
-        auto m = speed_->get_received_wheel_based_speed(0);
-        if (m) r.wheel = {true, m->get_machine_speed() * 0.0036f, age(m->get_timestamp_ms())};
+    if (ui_lang != applied_lang_) {
+        applied_lang_ = ui_lang;
+        runtime_->set_language(ui_lang == 1 ? "hu" : ui_lang == 2 ? "en" : "");   // üres: a terminál nyelve
     }
-    if (speed_->get_number_received_machine_selected_speed_sources() > 0) {
-        auto m = speed_->get_received_machine_selected_speed(0);
-        if (m) r.machine = {true, m->get_machine_speed() * 0.0036f, age(m->get_timestamp_ms())};
+    if (runtime_->get_operating() || runtime_->get_service()) return;   // munka közben a gép leírása nem változhat
+    if (implement_->capability_key() != capability_key_) {
+        // hajtás, TC vagy TC-GEO: a gép mást tud, mint amit bejelentett → újra bejelentkezik
+        runtime_->stop();
+        do_start();
+    } else if (implement_->geometry_key() != geometry_key_ && runtime_->geometry_changed()) {
+        geometry_key_ = implement_->geometry_key();
+        ++uploads_;
     }
-    if (nmea_ && nmea_->get_number_received_course_speed_over_ground_message_sources() > 0) {
-        auto m = nmea_->get_received_course_speed_over_ground_message(0);
-        if (m) r.nmea = {true, m->get_speed_over_ground() * 3.6f, age(m->get_timestamp())};
-    }
-    return r;
+}
+
+void SeederApp::poll() {
+    if (started_) runtime_->update();
 }
 
 void SeederApp::update(float dt_s, const HwInputs &hw) {
-    if (speed_) speed_->update();
-    seeder::TickInputs in;
-    in.dt_s = dt_s;
-    in.wheel = hw.wheel;
-    in.fan = hw.fan;
-    for (int i = 0; i < seeder::MAX_METERS; ++i) in.meter[i] = hw.meter[i];
-    in.work_contact = hw.work_contact;
-    in.hopper_contact[0] = hw.hopper_contact[0];
-    in.hopper_contact[1] = hw.hopper_contact[1];
-    in.pressure_v = hw.pressure_v;
-    in.temp_c[0] = hw.temp_c[0];
-    in.temp_c[1] = hw.temp_c[1];
-    in.scale_valid = hw.scale_valid;
-    in.scale_raw = hw.scale_raw;
-    in.tscale_valid = hw.tscale_valid;
-    in.tscale_raw = hw.tscale_raw;
-    in.isobus = read_speeds();
-    in.isobus.aog = hw.aog_speed;
-    in.aog = hw.aog;
-    in.crank_button = hw.crank_button;
-    in.tc_connected = tc_ && tc_->connected();
+    hw_ = hw;
+    dt_s_ = dt_s;
     keya_->setup_step(dt_s);   // Keya beállító mód (CAN-sebességváltás a magzáron kívül)
-    Snapshot snap;
-    {
-        std::lock_guard<std::mutex> g(shared_.lock);
-        // Keya CAN-motor: a pozícióból képzett impulzusok és a motorhibák a mag bemenetére
-        const seeder::Settings &cs = shared_.core.settings();
-        if (KeyaBus::active(cs) && !cs.sim_inputs) keya_->feedback(cs, dt_s, in.meter, in.motor_fault);
-        shared_.core.tick(in);
-        if (KeyaBus::active(shared_.core.settings()))
-            keya_->command(shared_.core.settings(), shared_.core.outputs(), dt_s);
-        // külső kijelző STOP gombja (a szívverés jelzőbitjéből; kapcsolat nélkül elengedettnek számít)
-        shared_.core.set_external_stop(ext_->stop_held());
-        ext_calib_hold(isobus::SystemTiming::get_timestamp_ms());
-        snap.st = shared_.core.status();
-        snap.set = shared_.core.settings();
-        snap.per = shared_.core.persistent();
-        snap.out = shared_.core.outputs();
+    if (started_) {
+        apply_settings();
+        control_due_ = true;
+        runtime_->update();    // busz, kezelő, engedély → SeederImplement::tick → cycle()
+        control_due_ = false;
     }
+    if (!started_) cycle(nullptr);
+    Snapshot &snap = *snap_;
+
     // WiFi szerviz mód: munkakapcsoló aktív = van munkakapcsoló ÉS a gép lent van
     const bool work_active = snap.set.work_sw > 0 && snap.st.work_down;
     wifi_->tick(dt_s, work_active, wifi_clients_.load(), ota_running_.load(), snap.set.wifi_timeout_min);
@@ -371,23 +255,63 @@ void SeederApp::update(float dt_s, const HwInputs &hw) {
         vui_timer_ = 0.0f;
         vui_->update(snap);
     }
+    if (snap.set.ui_lang == 1) seeder::set_lang(seeder::Lang::Hu);   // kényszerített nyelv: ISOBUS nélkül is
+    else if (snap.set.ui_lang == 2) seeder::set_lang(seeder::Lang::En);
     if (start_pending_) {
         start_delay_ -= dt_s;
         if (start_delay_ <= 0.0f) do_start();
     }
-    if (snap.set.ui_lang == 1) seeder::set_lang(seeder::Lang::Hu);   // kényszerített nyelv: ISOBUS nélkül is
-    else if (snap.set.ui_lang == 2) seeder::set_lang(seeder::Lang::En);
+    {
+        const IsobusDiag d = make_diag();
+        std::lock_guard<std::mutex> g(diag_lock_);
+        diag_ = d;
+    }
     if (!started_) return;
-    vt_language_step(dt_s, snap.set.ui_lang);
     update_ext_display(snap);
     update_aux_labels(snap);
     watchdog(dt_s, snap.set.isobus_retry_s);
-    if (tc_) tc_->update(snap);
     ui_timer_ += dt_s;
     if (ui_timer_ >= 0.2f) {
         ui_timer_ = 0.0f;
         ui_->update(snap);
     }
+}
+
+void SeederApp::cycle(const agiso::Inputs *bus) {
+    seeder::TickInputs in;
+    in.dt_s = dt_s_;
+    in.wheel = hw_.wheel;
+    in.fan = hw_.fan;
+    for (int i = 0; i < seeder::MAX_METERS; ++i) in.meter[i] = hw_.meter[i];
+    in.work_contact = hw_.work_contact;
+    in.hopper_contact[0] = hw_.hopper_contact[0];
+    in.hopper_contact[1] = hw_.hopper_contact[1];
+    in.pressure_v = hw_.pressure_v;
+    in.temp_c[0] = hw_.temp_c[0];
+    in.temp_c[1] = hw_.temp_c[1];
+    in.scale_valid = hw_.scale_valid;
+    in.scale_raw = hw_.scale_raw;
+    in.tscale_valid = hw_.tscale_valid;
+    in.tscale_raw = hw_.tscale_raw;
+    in.isobus.aog = hw_.aog_speed;
+    in.aog = hw_.aog;
+    in.crank_button = hw_.crank_button;
+    std::lock_guard<std::mutex> g(shared_.lock);
+    if (bus) implement_->before_core(*bus, in);
+    // Keya CAN-motor: a pozícióból képzett impulzusok és a motorhibák a mag bemenetére
+    const seeder::Settings &cs = shared_.core.settings();
+    if (KeyaBus::active(cs) && !cs.sim_inputs) keya_->feedback(cs, dt_s_, in.meter, in.motor_fault);
+    shared_.core.tick(in);
+    if (KeyaBus::active(shared_.core.settings()))
+        keya_->command(shared_.core.settings(), shared_.core.outputs(), dt_s_);
+    // külső kijelző STOP gombja (a szívverés jelzőbitjéből; kapcsolat nélkül elengedettnek számít)
+    shared_.core.set_external_stop(ext_->stop_held());
+    ext_calib_hold(isobus::SystemTiming::get_timestamp_ms());
+    if (bus) implement_->after_core(*bus);
+    snap_->st = shared_.core.status();
+    snap_->set = shared_.core.settings();
+    snap_->per = shared_.core.persistent();
+    snap_->out = shared_.core.outputs();
 }
 
 std::string SeederApp::ext_display_json() const { return ext_->json(); }
@@ -494,7 +418,7 @@ void SeederApp::update_aux_labels(const Snapshot &snap) {
     if (!ecu_ || !ecu_->get_address_valid()) return;
     const seeder::Status &st = snap.st;
     aux_->label_tick(
-        isobus::SystemTiming::get_timestamp_ms(), vt_->active_aux_assignments(),
+        isobus::SystemTiming::get_timestamp_ms(), active_aux_assignments(*vt_),
         [](std::uint64_t name) -> std::uint8_t {
             for (const auto &cf : isobus::CANNetworkManager::CANNetwork.get_control_functions(false))
                 if (cf && cf->get_address_valid() && cf->get_NAME().get_full_name() == name) return cf->get_address();
@@ -638,70 +562,6 @@ ExtDisplayMachine SeederApp::ext_display_machine(const Snapshot &snap, std::uint
     return m;
 }
 
-namespace {
-constexpr float LANG_WAIT_S = 3.0f;   ///< ennyi ideig várunk a terminál nyelvére, utána angol
-}
-
-void SeederApp::vt_begin(seeder::Lang l) {
-    const PoolImage &p = pools_[l == seeder::Lang::En ? 1 : 0];
-    g_pool.pool = p.data;
-    g_pool.size = p.size;
-    g_pool.tables = &vt::POOL_TABLES[l == seeder::Lang::En ? 1 : 0];
-    g_pool.ready = false;
-    // saját méretezés feltöltés közben (lásd pool_chunk): a 400×400-ra tervezett pool a terminál
-    // maszkjához, a softkey-képek a gomb valódi méretéhez igazodnak
-    vt_->register_object_pool_data_chunk_callback(0, p.size, &pool_chunk, pool_version(l));
-    vt_pool_lang_ = l;
-    vt_initialized_ = true;
-    vt_->initialize(true);
-}
-
-void SeederApp::vt_switch(seeder::Lang l) {
-    // a kapcsolat bontása (a munkaszál leáll, a terminál törli a poolt a memóriájából), új pool, újraindítás
-    vt_->terminate();
-    vt_initialized_ = false;
-    vt_begin(l);
-    ++reconnects_;
-}
-
-void SeederApp::vt_language_step(float dt_s, int ui_lang) {
-    if (!vt_) return;
-    auto &lc = vt_->languageCommandInterface;
-    bool known = true;
-    seeder::Lang want = seeder::Lang::Hu;
-    if (ui_lang == 1) want = seeder::Lang::Hu;
-    else if (ui_lang == 2) want = seeder::Lang::En;
-    else if (lc.get_language_command_timestamp() != 0) {
-        const std::string code = lc.get_language_code();
-        want = (code.size() >= 2 && (code[0] == 'h' || code[0] == 'H') && (code[1] == 'u' || code[1] == 'U'))
-                   ? seeder::Lang::Hu : seeder::Lang::En;
-    } else {
-        known = false;
-    }
-    if (!vt_initialized_) {
-        if (!known) {
-            // automatikus, még nincs nyelv: a megtalált terminált megkérdezzük (PGN kérés), és ha nem
-            // válaszol, LANG_WAIT_S után angol
-            if (!(vt_partner_ && vt_partner_->get_address_valid() && ecu_ && ecu_->get_address_valid())) return;
-            lang_wait_s_ += dt_s;
-            lang_req_s_ += dt_s;
-            if (lang_req_s_ >= 1.0f) {
-                lang_req_s_ = 0.0f;
-                lc.send_request_language_command();
-            }
-            if (lang_wait_s_ < LANG_WAIT_S) return;
-            want = seeder::Lang::En;
-        }
-        seeder::set_lang(want);
-        vt_begin(want);
-        return;
-    }
-    if (known && want != vt_pool_lang_) {
-        seeder::set_lang(want);
-        vt_switch(want);
-    }
-}
-
 void SeederApp::announce() {
     // saját címigénylés (PGN 60928) újraküldése a globális címre: a később induló terminál is lásson
     if (!ecu_ || !ecu_->get_address_valid()) return;
@@ -715,11 +575,11 @@ void SeederApp::announce() {
 
 void SeederApp::watchdog(float dt, int retry_s) {
     const bool vt_ok = vt_ && vt_->get_is_connected();
-    const bool vt_found = vt_partner_ && vt_partner_->get_address_valid();
+    const bool vt_found = vt_ && vt_->get_partner_control_function() && vt_->get_partner_control_function()->get_address_valid();
     if (reconnect_req_.exchange(false)) {
         announce();
-        if (vt_ && vt_initialized_) vt_->restart_communication();
-        if (tc_) tc_->restart();
+        if (vt_) vt_->restart_communication();
+        if (auto tc = runtime_->get_tc()) tc->restart();
         ++reconnects_;
         vt_down_s_ = vt_found_down_s_ = 0.0f;
         return;
@@ -740,12 +600,17 @@ void SeederApp::watchdog(float dt, int retry_s) {
     vt_found_down_s_ = vt_found ? vt_found_down_s_ + dt : 0.0f;
     if (vt_found_down_s_ >= 3.0f * static_cast<float>(retry_s)) {
         vt_found_down_s_ = 0.0f;
-        if (vt_ && vt_initialized_) vt_->restart_communication();
+        if (vt_) vt_->restart_communication();
         ++reconnects_;
     }
 }
 
 IsobusDiag SeederApp::diag() const {
+    std::lock_guard<std::mutex> g(diag_lock_);
+    return diag_;
+}
+
+IsobusDiag SeederApp::make_diag() const {
     IsobusDiag d;
     d.started = started_;
     d.start_in_s = start_pending_ ? (start_delay_ > 0.0f ? start_delay_ : 0.0f) : 0.0f;
@@ -755,12 +620,10 @@ IsobusDiag SeederApp::diag() const {
         d.address_claimed = ecu_->get_address_valid();
         d.address = d.address_claimed ? ecu_->get_address() : -1;
     }
-    d.vt_found = vt_partner_ && vt_partner_->get_address_valid();
-    d.vt_pool_ready = vt_initialized_;
-    d.vt_pool_lang = seeder::lang_code(vt_pool_lang_);
-    if (vt_ && vt_->languageCommandInterface.get_language_command_timestamp() != 0)
-        d.vt_language = vt_->languageCommandInterface.get_language_code();
-    d.tc_found = tc_partner_ && tc_partner_->get_address_valid();
+    d.vt_found = vt_ && vt_->get_partner_control_function() && vt_->get_partner_control_function()->get_address_valid();
+    d.vt_pool_ready = vt_ && vt_->get_is_initialized();
+    d.vt_pool_lang = runtime_->get_language();
+    if (vt_language_ && vt_language_->get_language_command_timestamp() != 0) d.vt_language = vt_language_->get_language_code();
     if (vt_) {
         d.vt_connected = vt_->get_is_connected();
         if (d.vt_connected) {
@@ -778,10 +641,11 @@ IsobusDiag SeederApp::diag() const {
         d.vt_cmd_failed = ui_->failed();
         d.page = ui_->page_name();
     }
-    if (tc_) {
-        d.tc_connected = tc_->connected();
-        d.ddop_uploads = tc_->uploads();
+    if (const auto tc = runtime_->get_tc()) {
+        d.tc_connected = tc->get_is_connected();
+        d.tc_found = d.tc_connected || tc->get_partner_control_function()->get_address_valid();
     }
+    d.ddop_uploads = uploads_;
     return d;
 }
 

@@ -13,6 +13,7 @@ set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 option(SEEDER_WITH_ISOBUS "AgIsoStack++ alapú ISOBUS réteg és szimulátor fordítása" ON)
 set(AGISOSTACK_DIR "" CACHE PATH "Helyi AgIsoStack-plus-plus forrás (üres = letöltés)")
+set(AGISO_IMPLEMENT_DIR "" CACHE PATH "Helyi AgIsoImplementBase forrás (üres = letöltés)")
 
 file(GLOB CORE_SRC ${ROOT}/src/core/*.cpp)
 add_library(seeder_core STATIC ${CORE_SRC})
@@ -36,62 +37,36 @@ if(SEEDER_WITH_ISOBUS)
     # ugyanaz a rögzített verzió, mint a platformio.ini-ben
     FetchContent_Declare(isobus
       GIT_REPOSITORY https://github.com/Open-Agriculture/AgIsoStack-plus-plus.git
-      GIT_TAG 3e37ba629b53b565fa80c63feaed027a9156d3b9)
+      GIT_TAG 7518c62923f8c50c0eab045ce35b8e454d04ac15)
   endif()
   set(CAN_DRIVER "VirtualCAN" CACHE STRING "" FORCE)
   set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
   set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-  # AgIsoStack++ javítás (ugyanaz, mint a tools/agisostack_patch.py a PlatformIO-buildben): a
-  # LockFreeQueue::push több író szálra biztonságos (std::mutex a push köré). Idempotens; ha a minta nem
-  # található (más AgIsoStack verzió), a konfigurálás hibával leáll. Verzióváltáskor felül kell vizsgálni.
-  if(POLICY CMP0169)
-    cmake_policy(SET CMP0169 OLD)   # FetchContent_Populate(name): a forrást a hozzáadás előtt javítjuk
-  endif()
-  FetchContent_GetProperties(isobus)
-  if(NOT isobus_POPULATED)
-    FetchContent_Populate(isobus)
-  endif()
-  set(_lfq_file "${isobus_SOURCE_DIR}/utility/include/isobus/utility/thread_synchronization.hpp")
-  file(READ "${_lfq_file}" _lfq)
-  set(_lfq_marker "SEEDER_PATCH_LFQ_MULTI_WRITER")
-  set(_lfq_push_old "\tbool push(const T &item)\n\t{\n\t\tconst auto currentWriteIndex = writeIndex.load(std::memory_order_relaxed);\n")
-  set(_lfq_push_new "\tbool push(const T &item)\n\t{\n\t\t// ${_lfq_marker}: több író szál (CAN frissítő, VT kliens, send_can_message hívók)\n\t\tconst std::lock_guard<std::mutex> pushLock(pushMutex);\n\t\tconst auto currentWriteIndex = writeIndex.load(std::memory_order_relaxed);\n")
-  set(_lfq_member_old "\tconst std::size_t capacity; ///< The capacity of the circular buffer.\n")
-  set(_lfq_member_new "${_lfq_member_old}\tstd::mutex pushMutex; ///< ${_lfq_marker}: a push zárja (több író szál)\n")
-  string(FIND "${_lfq}" "${_lfq_marker}" _lfq_has_marker)
-  if(_lfq_has_marker EQUAL -1)
-    string(FIND "${_lfq}" "${_lfq_push_old}" _lfq_p)
-    string(FIND "${_lfq}" "${_lfq_member_old}" _lfq_m)
-    if(_lfq_p EQUAL -1 OR _lfq_m EQUAL -1)
-      message(FATAL_ERROR "AgIsoStack++ LockFreeQueue javítás: a minta nem található (más verzió?) – felül kell vizsgálni")
-    endif()
-    string(REPLACE "${_lfq_push_old}" "${_lfq_push_new}" _lfq "${_lfq}")
-    string(REPLACE "${_lfq_member_old}" "${_lfq_member_new}" _lfq "${_lfq}")
-    file(WRITE "${_lfq_file}" "${_lfq}")
-    message(STATUS "AgIsoStack++ LockFreeQueue javítás: alkalmazva")
+  # AgIsoImplementBase: a minden munkagépnél közös ISOBUS-rész (ugyanaz a verzió, mint a platformio.ini-ben).
+  # Csak a forrása kell; a saját példagépe és tesztjei nem (SOURCE_SUBDIR: nincs benne CMakeLists.txt).
+  if(AGISO_IMPLEMENT_DIR)
+    FetchContent_Declare(agiso_implement SOURCE_DIR ${AGISO_IMPLEMENT_DIR} SOURCE_SUBDIR docs)
   else()
-    string(FIND "${_lfq}" "${_lfq_push_new}" _lfq_p)
-    string(FIND "${_lfq}" "${_lfq_member_new}" _lfq_m)
-    if(_lfq_p EQUAL -1 OR _lfq_m EQUAL -1)
-      message(FATAL_ERROR "AgIsoStack++ LockFreeQueue javítás: a jelölő megvan, de a javítás hiányos")
-    endif()
-    message(STATUS "AgIsoStack++ LockFreeQueue javítás: már megvolt")
+    FetchContent_Declare(agiso_implement
+      GIT_REPOSITORY https://github.com/gunicsba/AgIsoImplementBase.git
+      GIT_TAG 47e87c52314e4cb018d96fc6c0decfac5e9e33ce
+      SOURCE_SUBDIR docs)
   endif()
-  add_subdirectory(${isobus_SOURCE_DIR} ${isobus_BINARY_DIR})
+  FetchContent_MakeAvailable(isobus agiso_implement)
+  add_library(agiso_implement STATIC ${agiso_implement_SOURCE_DIR}/src/implement_runtime.cpp
+                                     ${agiso_implement_SOURCE_DIR}/src/device_description.cpp)
+  target_include_directories(agiso_implement PUBLIC ${agiso_implement_SOURCE_DIR}/include)
+  target_link_libraries(agiso_implement PUBLIC isobus::Isobus isobus::HardwareIntegration isobus::Utility)
 
   file(GLOB APP_SRC ${ROOT}/src/app/*.cpp)
   add_library(seeder_app STATIC ${APP_SRC})
   target_include_directories(seeder_app PUBLIC ${ROOT}/include ${ROOT}/src/app ${ROOT}/generated ${ROOT}/protocol)
-  target_link_libraries(seeder_app PUBLIC seeder_core isobus::Isobus isobus::HardwareIntegration isobus::Utility)
+  target_link_libraries(seeder_app PUBLIC seeder_core agiso_implement)
 
   add_executable(test_app ${ROOT}/tests/host/test_app.cpp)
   target_link_libraries(test_app seeder_app isobus::Isobus isobus::HardwareIntegration)
 
-  # A CAN küldősor (LockFreeQueue) több író szálról: minden elem pontosan egyszer (a javítás ellenőrzése)
-  find_package(Threads REQUIRED)
-  add_executable(test_queue ${ROOT}/tests/host/test_queue.cpp)
-  target_link_libraries(test_queue isobus::Utility Threads::Threads)
-  add_test(NAME lockfree_queue_multi_writer COMMAND test_queue)
+  target_include_directories(test_app PRIVATE ${agiso_implement_SOURCE_DIR}/src)   # a teljes DDOP építője
   target_compile_definitions(test_app PRIVATE SEEDER_POOL_FILE="${ROOT}/generated/object_pool.iop"
                                             SEEDER_POOL_FILE_EN="${ROOT}/generated/object_pool_en.iop")
   add_test(NAME app COMMAND test_app)
@@ -112,6 +87,9 @@ if(SEEDER_WITH_ISOBUS)
   # Müller / Dammann HD12, Touch1200: négyzetes (80×80) virtuális softkey-k; és egy széles-alacsony változat
   add_test(NAME isobus_sim_hd12_square COMMAND isobus_sim ${_pools} 480 80 80 -)
   add_test(NAME isobus_sim_wide_keys COMMAND isobus_sim ${_pools} 600 100 64 hu)
+  # az alap biztonsági szabályai: STOP gomb, terminál- és TC-kiesés, talajhajtás indítása leengedéssel
+  add_test(NAME isobus_sim_safety COMMAND isobus_sim ${_pools} 400 120 80 hu safety)
+  add_test(NAME isobus_sim_ground COMMAND isobus_sim ${_pools} 400 120 80 hu ground)
 endif()
 
 # Webes felület demószerver (opcionális, a cpp-httplib fejlécet letölti)

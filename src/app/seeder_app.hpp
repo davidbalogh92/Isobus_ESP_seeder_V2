@@ -19,12 +19,15 @@ namespace isobus {
 class InternalControlFunction;
 class PartneredControlFunction;
 class VirtualTerminalClient;
-class SpeedMessagesInterface;
-class NMEA2000MessageInterface;
+class LanguageCommandInterface;
 } // namespace isobus
 
+namespace agiso {
+class ImplementRuntime;
+struct Inputs;
+} // namespace agiso
+
 namespace app {
-class AuxVtClient;
 
 /// A vezérlőmag és zárja: minden szál (vezérlés, VT események, web) ezen keresztül éri el.
 struct Shared {
@@ -93,7 +96,7 @@ struct HwInputs {
 };
 
 class VtUi;
-class TcLink;
+class SeederImplement;
 class VirtualScreen;
 class AuxN;
 class KeyaBus;
@@ -132,18 +135,24 @@ public:
     /// AUX-N bemenet közvetlenül (teszt / szimuláció): funkció objektum, value1.
     bool aux_input(std::uint16_t function, std::uint16_t value1);
 
+    /// A panel egyedi sorszáma és neve a NAME-hez és az azonosító üzenetekhez – a start() előtt.
+    void set_unit(std::uint32_t identity_number, const std::string &serial, const std::string &hardware);
+
     /// Indítás a CAN hardver elindítása után.
     /// @param hu, en  a beágyazott object poolok (élettartamuk végig érvényes kell legyen). A terminálra a
-    ///                felület nyelvének megfelelő kerül (lásd vt_language_step).
+    ///                felület nyelvének megfelelő kerül (az alap választ: SeederImplement::languages).
     bool start(std::uint8_t can_channel, PoolImage hu, PoolImage en);
     /// a felület nyelvének megfelelő pool (a web / Windows-program virtuális terminálja is ezt rajzolja)
     PoolImage active_pool() const { return pools_[seeder::lang() == seeder::Lang::En ? 1 : 0]; }
     static const char *pool_version(seeder::Lang l);
 
+    /// A busz kiszolgálása két vezérlési ciklus között (1–5 ms-onként): a VT és a TC kliens állapotgépe, a képernyőparancsok
+    /// sora, a kezelő gombjai és a STOP. A vezérlőmagot nem lépteti. Ugyanabból a szálból hívandó, mint az update().
+    void poll();
     /// Vezérlési ciklus (pl. 20–50 ms). Zárolja a magot.
     void update(float dt_s, const HwInputs &hw);
 
-    IsobusDiag diag() const;
+    IsobusDiag diag() const;   ///< a legutóbbi ciklus állapota (szálbiztos)
 
     /// Kézi újracsatlakozás (web): címbejelentés + VT és TC kapcsolat újrakezdése. Szálbiztos.
     void request_reconnect() { reconnect_req_ = true; }
@@ -154,23 +163,22 @@ public:
     bool virtual_vt_event(const std::string &kind, std::uint16_t id, std::uint8_t act, std::uint32_t value);
 
 private:
-    seeder::IsobusSpeeds read_speeds();
     bool do_start();
-    /// A felület nyelve és a terminálra töltött pool: a „Nyelv” beállítás (ui_lang: 0 automatikus, 1 magyar,
-    /// 2 angol) és a terminál Language Command üzenete szerint. Automatikusnál a VT kliens csak akkor indul,
-    /// ha a terminál nyelve ismert (magyar → magyar pool, más → angol), vagy LANG_WAIT_S alatt nem küldött
-    /// nyelvet (→ angol). Később érkező / változó nyelvnél a VT kapcsolat az új poollal újraindul.
-    void vt_language_step(float dt_s, int ui_lang);
-    void vt_begin(seeder::Lang l);
-    void vt_switch(seeder::Lang l);
+    /// Egy vezérlési ciklus. in: a busz állapota és az engedély; nullptr: az ISOBUS (még) nem fut.
+    void cycle(const agiso::Inputs *in);
+    /// a beállítások változását átadja az alapnak (nyelv, geometria, képességek)
+    void apply_settings();
+    void bus_started(agiso::ImplementRuntime &runtime);
+    IsobusDiag make_diag() const;
+    mutable std::mutex diag_lock_;
+    IsobusDiag diag_;                      ///< a web más szálból kéri
     void announce();
     void watchdog(float dt_s, int retry_s);
 
     Shared &shared_;
-    std::shared_ptr<isobus::InternalControlFunction> ecu_;
-    std::shared_ptr<isobus::PartneredControlFunction> vt_partner_;
-    std::shared_ptr<isobus::PartneredControlFunction> tc_partner_;
-    std::shared_ptr<app::AuxVtClient> vt_;
+    std::shared_ptr<isobus::InternalControlFunction> ecu_;     ///< az alapé, amíg fut
+    std::shared_ptr<isobus::VirtualTerminalClient> vt_;        ///< az alapé, amíg fut
+    std::unique_ptr<isobus::LanguageCommandInterface> vt_language_;   ///< csak a diagnosztikának: a terminál nyelvkódja
     std::unique_ptr<VtUi> ui_;
     std::unique_ptr<VtUi> vui_;            ///< virtuális terminál (CAN nélkül is fut)
     std::unique_ptr<AuxN> aux_;            ///< AUX-N funkciók (joystick)
@@ -193,9 +201,6 @@ private:
     std::uint32_t scale_hist_ms_ = 0;
     VirtualScreen *vscreen_ = nullptr;     ///< vui_ kimenete
     float vui_timer_ = 0.0f;
-    std::unique_ptr<TcLink> tc_;
-    std::unique_ptr<isobus::SpeedMessagesInterface> speed_;
-    std::unique_ptr<isobus::NMEA2000MessageInterface> nmea_;
     float ui_timer_ = 0.0f;
     bool started_ = false;
     // késleltetett indulás (a terminál lassabban indul, pl. Müller)
@@ -203,16 +208,23 @@ private:
     float start_delay_ = 0.0f;
     std::uint8_t can_channel_ = 0;
     PoolImage pools_[2];
-    bool vt_initialized_ = false;          ///< a VT kliens elindult (pool regisztrálva)
-    seeder::Lang vt_pool_lang_ = seeder::Lang::Hu;
-    float lang_wait_s_ = 0.0f;             ///< mióta várunk a terminál nyelvére
-    float lang_req_s_ = 1.0f;              ///< nyelvlekérés (PGN kérés) időzítője
+    int applied_lang_ = -1;                ///< az alapnak átadott „Nyelv” beállítás
+    std::uint32_t capability_key_ = 0, geometry_key_ = 0;
+    unsigned uploads_ = 0;                 ///< DDOP feltöltések
+    // az éppen futó ciklus
+    HwInputs hw_;
+    float dt_s_ = 0.0f;
+    bool control_due_ = false;             ///< most vezérlési ciklus van, nem csak buszkiszolgálás
+    std::unique_ptr<Snapshot> snap_;
     // újracsatlakozás
     std::atomic<bool> reconnect_req_{false};
     float vt_down_s_ = 0.0f;
     float vt_found_down_s_ = 0.0f;
     float announce_timer_ = 0.0f;
     unsigned announces_ = 0, reconnects_ = 0;
+    // utoljára: a leállításuk (destruktor) még hívja a fentieket
+    std::unique_ptr<SeederImplement> implement_;
+    std::unique_ptr<agiso::ImplementRuntime> runtime_;         ///< AgIsoImplementBase: ő futtatja a buszt
 };
 
 } // namespace app

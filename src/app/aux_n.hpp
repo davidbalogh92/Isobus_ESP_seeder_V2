@@ -52,6 +52,9 @@ public:
     std::vector<AuxAssignment> load(std::uint64_t name, std::uint16_t model);
     void store(std::uint64_t name, std::uint16_t model, const std::vector<AuxAssignment> &list);
     void failed(unsigned reason);
+    /// Az összes tárolt eszköz egyszerre (az AgIsoImplementBase így kéri és adja)
+    std::vector<AuxDevice> devices();
+    void store_all(std::vector<AuxDevice> devs);
 
     /// Diagnosztika (JSON objektum).
     std::string json() const;
