@@ -130,17 +130,6 @@ VtUi::VtUi(Shared &shared, std::unique_ptr<VtSink> sink) : shared_(shared), sink
     page_mask_ = vt::DM_MAIN;
 }
 
-void VtUi::attach(isobus::VirtualTerminalClient &client) {
-    client.get_vt_soft_key_event_dispatcher().add_listener([this](const VT::VTKeyEvent &e) {
-        on_softkey(e.objectID, static_cast<std::uint8_t>(e.keyEvent));
-    });
-    client.get_vt_button_event_dispatcher().add_listener([this](const VT::VTKeyEvent &e) {
-        on_button(e.objectID, static_cast<std::uint8_t>(e.keyEvent));
-    });
-    client.get_vt_change_numeric_value_event_dispatcher().add_listener(
-        [this](const VT::VTChangeNumericValueEvent &e) { on_numeric(e.objectID, e.value); });
-}
-
 const char *VtUi::page_name() const {
     if (alarm_shown_) return tr("Riasztás");
     switch (static_cast<Page>(page_.load())) {

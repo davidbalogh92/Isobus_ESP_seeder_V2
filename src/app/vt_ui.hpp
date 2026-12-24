@@ -44,9 +44,6 @@ public:
     void on_button(std::uint16_t object, std::uint8_t activation);
     void on_numeric(std::uint16_t object, std::uint32_t value);
 
-    /// a VT esemény-diszpécsereire feliratkozik (valódi terminálnál)
-    void attach(isobus::VirtualTerminalClient &client);
-
 private:
     std::function<void()> wifi_toggle_;
     enum class Page : std::uint8_t { Main, Func, Info, Menu, Settings, Calib, Diagnose, Tune, Jam, Group, TuneInfo, Tank };

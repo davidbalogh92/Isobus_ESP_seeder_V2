@@ -20,12 +20,14 @@
 #include "driver/twai.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
 #include <cstdint>
 #include <atomic>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 #include <shared_mutex>
@@ -158,6 +160,7 @@ const char *twai_state_name(twai_state_t s) {
     }
 }
 constexpr float CYCLE_S = 0.02f;   // 20 ms vezérlési ciklus (motorszabályzás, kuplungok)
+constexpr int BUS_MS = 2;          // a buszt ennyi időnként szolgáljuk ki (VT / TC állapotgép, képernyőparancsok)
 } // namespace
 
 extern "C" void app_main() {
@@ -223,6 +226,14 @@ extern "C" void app_main() {
              vt::POOL_VERSION_HU, static_cast<unsigned long>(pool_en_size), vt::POOL_VERSION_EN);
 
     isobus_app = std::make_unique<app::SeederApp>(shared);
+    {   // a MAC-cím panelenként egyedi: ebből lesz a NAME azonosítószáma (21 bit), így két vetőgép is lehet egy buszon
+        std::uint8_t mac[6] = {};
+        esp_read_mac(mac, ESP_MAC_WIFI_STA);
+        char serial[13];
+        std::snprintf(serial, sizeof(serial), "%02X%02X%02X%02X%02X%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+        isobus_app->set_unit((static_cast<std::uint32_t>(mac[3]) << 16) | (static_cast<std::uint32_t>(mac[4]) << 8) | mac[5],
+                             serial, board::HARDWARE_ID);
+    }
     isobus_app->set_board_has_scale(board::HX711_DATA >= 0);   // RCv1.7: nincs mérleg
     isobus_app->set_can_sender([driver](std::uint32_t id, const std::uint8_t *d, std::uint8_t len) {
         return driver->tx(id, false, d, len, 0);   // a vezérlési ciklus nem várhat
@@ -265,7 +276,11 @@ extern "C" void app_main() {
     bool boot_hold_done = false;
     float boot_hold_s = 0.0f;
     for (;;) {
-        vTaskDelayUntil(&wake, pdMS_TO_TICKS(static_cast<int>(CYCLE_S * 1000.0f)));
+        for (int ms = BUS_MS; ms < static_cast<int>(CYCLE_S * 1000.0f); ms += BUS_MS) {
+            vTaskDelayUntil(&wake, pdMS_TO_TICKS(BUS_MS));
+            isobus_app->poll();
+        }
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(BUS_MS));
         app::HwInputs hw = io::read(cur);
         if (boot_hold) {
             if (!hw.crank_button) {

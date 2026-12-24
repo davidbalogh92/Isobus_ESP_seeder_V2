@@ -349,8 +349,8 @@ Ethernetes panelen a web a kábelen is elérhető (pl. http://192.168.5.130).
 ## Development / Fejlesztés
 
 PlatformIO + ESP-IDF (`platformio.ini`: `waveshare_8di8ro`, `rcv17_16mb`),
-[AgIsoStack++](https://github.com/Open-Agriculture/AgIsoStack-plus-plus) (pinned commit; a small thread-safety fix is
-applied at build time by `tools/pio_patch_agisostack.py` – see [CLAUDE.md](CLAUDE.md)). Code comments and docs are in
+[AgIsoStack++](https://github.com/Open-Agriculture/AgIsoStack-plus-plus) and
+[AgIsoImplementBase](https://github.com/gunicsba/AgIsoImplementBase) (pinned commits – see [CLAUDE.md](CLAUDE.md)). Code comments and docs are in
 Hungarian. / A kód-megjegyzések és a dokumentáció magyarul vannak.
 
 ```

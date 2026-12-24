@@ -6,7 +6,8 @@
 // a terminál nyelve szerinti pool (magyar / angol), és nyelvváltáskor az újracsatlakozás a másik poollal.
 //
 // Használat: isobus_sim <object_pool.iop> <object_pool_en.iop> [vt_szélesség=400] [softkey_szélesség=120]
-//            [softkey_magasság=80] [vt_nyelv=hu | en | de | - (nem küld nyelvet)]
+//            [softkey_magasság=80] [vt_nyelv=hu | en | de | - (nem küld nyelvet)] [safety | ground]
+// safety: STOP gomb, terminál- és TC-kiesés (elektromos hajtás); ground: talajhajtás indítása leengedéssel.
 #include "ext_display.hpp"
 #include "ext_display_protocol.h"
 #include "seeder_app.hpp"
@@ -17,6 +18,7 @@
 #include "isobus/hardware_integration/virtual_can_plugin.hpp"
 #include "isobus/isobus/can_network_manager.hpp"
 #include "isobus/isobus/can_stack_logger.hpp"
+#include "isobus/isobus/isobus_shortcut_button_interface.hpp"
 #include "isobus/isobus/isobus_standard_data_description_indices.hpp"
 #include "isobus/isobus/isobus_task_controller_server.hpp"
 #include "isobus/isobus/isobus_virtual_terminal_objects.hpp"
@@ -65,7 +67,8 @@ public:
     std::uint8_t get_number_of_physical_soft_keys() const override { return 10; }
     std::uint16_t get_data_mask_area_size_x_pixels() const override { return px_; }
     std::uint16_t get_data_mask_area_size_y_pixels() const override { return px_; }
-    void suspend_working_set(std::shared_ptr<isobus::VirtualTerminalServerManagedWorkingSet>) override {}
+    void suspend_working_set(std::shared_ptr<isobus::VirtualTerminalServerManagedWorkingSet>, std::uint8_t, std::uint16_t,
+                             std::uint16_t, std::uint8_t) override {}
     SupportedWideCharsErrorCode get_supported_wide_chars(std::uint8_t, std::uint16_t, std::uint16_t, std::uint8_t &,
                                                          std::vector<std::uint8_t> &) override {
         return SupportedWideCharsErrorCode::AnyOtherError;
@@ -85,6 +88,7 @@ public:
     bool delete_version(const std::vector<std::uint8_t> &, isobus::NAME) override { return true; }
     bool delete_all_versions(std::uint8_t, isobus::NAME) override { return true; }
     bool delete_object_pool(isobus::NAME) override { return true; }
+    std::uint16_t abort_input(std::shared_ptr<isobus::VirtualTerminalServerManagedWorkingSet>) override { return 0xFFFF; }
     void handle_unexpected_working_set_shutdown(std::shared_ptr<isobus::VirtualTerminalServerManagedWorkingSet>,
                                                 UnexpectedShutdownReason) override {}
     void object_pool_parse_finished(std::shared_ptr<isobus::VirtualTerminalServerManagedWorkingSet> ws,
@@ -265,17 +269,25 @@ struct SimDisplay {
     }
 };
 
+std::function<void()> bus_poll;
+
 bool wait_for(const std::function<bool()> &cond, const std::function<void()> &step, int seconds) {
-    for (int i = 0; i < seconds * 20; ++i) {
+    const auto start = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - start < std::chrono::seconds(seconds)) {
         step();
         if (cond()) return true;
-        std::this_thread::sleep_for(50ms);
+        for (int i = 0; i < 9; ++i) {   // 20 ms-os vezérlési ciklus, közte 2 ms-onként busz, mint az ESP32-n
+            std::this_thread::sleep_for(2ms);
+            if (bus_poll) bus_poll();
+        }
+        std::this_thread::sleep_for(2ms);
     }
     return false;
 }
 } // namespace
 
 int main(int argc, char **argv) {
+    std::setvbuf(stdout, nullptr, _IOLBF, 4096);   // összeomláskor is látszódjon, meddig jutott
     if (argc < 3) {
         std::cerr << "Használat: isobus_sim <object_pool.iop> <object_pool_en.iop> [vt_px] [softkey_px] "
                      "[softkey_magasság_px] [hu|en|de|-]\n";
@@ -285,6 +297,7 @@ int main(int argc, char **argv) {
     const std::uint8_t sk_px = argc > 4 ? static_cast<std::uint8_t>(std::atoi(argv[4])) : 120;
     const std::uint8_t skh_px = argc > 5 ? static_cast<std::uint8_t>(std::atoi(argv[5])) : 80;
     const std::string vt_lang = argc > 6 ? argv[6] : "hu";
+    const std::string mode = argc > 7 ? argv[7] : "";
     auto read_file = [](const char *path) {
         std::ifstream f(path, std::ios::binary);
         return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -354,6 +367,8 @@ int main(int argc, char **argv) {
         s.sim_speed = 8.0f;
         s.sim_inputs = 1;
         s.tc_geo = 1;
+        s.drive_type = mode == "ground" ? 0 : 1;
+        if (mode == "ground") s.sim_inputs = 0;   // a munkakapcsolót a teszt mozgatja
         seeder::normalize(s);
         shared.core.load(s, seeder::Persistent{});
     }
@@ -362,11 +377,36 @@ int main(int argc, char **argv) {
                            {pool_en.data(), static_cast<std::uint32_t>(pool_en.size())}),
           "ECU indítás");
 
+    app::HwInputs hw;
+    hw.work_contact = true;
+    bool vt_on = true, tc_on = true;
+    auto last_step = std::chrono::steady_clock::now();
     auto step = [&]() {
-        seeder_app.update(0.05f, app::HwInputs{});
-        vt.update();
-        tc.update();
+        const auto now = std::chrono::steady_clock::now();
+        seeder_app.update(std::chrono::duration<float>(now - last_step).count(), hw);
+        last_step = now;
+        if (vt_on) vt.update();
+        if (tc_on) tc.update();
     };
+    bus_poll = [&] {
+        seeder_app.poll();
+        if (vt_on) vt.update();
+    };
+    // a kezelő a terminálon: egy softkey lenyomása / nyomva tartása / elengedése
+    using Key = isobus::VirtualTerminalBase::KeyActivationCode;
+    auto key_event = [&](std::uint16_t key, Key action) {
+        vt.send_soft_key_activation_message(action, key, vt::SK_MAIN[1][1], 2, vt.working_set->get_control_function());
+    };
+    auto press = [&](std::uint16_t key) {
+        key_event(key, Key::ButtonPressedOrLatched);
+        key_event(key, Key::ButtonUnlatchedOrReleased);
+    };
+    auto sowing = [&] {   // tényleg hajt-e valamit
+        std::lock_guard<std::mutex> g(shared.lock);
+        const auto &o = shared.core.outputs();
+        return o.motor_pwm_pct[0] > 0.0f || o.motor_pwm_pct[1] > 0.0f || o.clutch_drive[0] || o.clutch_drive[1];
+    };
+    auto run = [&](int seconds) { wait_for([] { return false; }, step, seconds); };
     std::printf("VT szimulált felbontás: %u×%u, softkey %u×%u\n", vt_px, vt_px, sk_px, skh_px);
     check(wait_for([&] { return seeder_app.diag().address_claimed; }, step, 10), "címfoglalás");
     check(wait_for([&] { return seeder_app.diag().vt_connected; }, step, 90), "VT kapcsolat, object pool feltöltve");
@@ -393,8 +433,123 @@ int main(int argc, char **argv) {
                     d.vt_softkey_h);
     }
 
-    // --- VT: értékek frissülnek-e (talajhajtás: nincs vetés gomb, a munkakapcsoló indít)
-    wait_for([] { return false; }, step, 4);
+    if (mode == "safety" || mode == "ground") {
+        // „Stop all implement operations” gomb egy másik eszközön (PGN 0xFD02)
+        isobus::ShortcutButtonInterface stop_button(vt_cf, true);
+        stop_button.initialize();
+        using Stop = isobus::ShortcutButtonInterface::StopAllImplementOperationsState;
+        auto sstep = [&] {
+            step();
+            stop_button.update();
+        };
+        auto srun = [&](int seconds) { wait_for([] { return false; }, sstep, seconds); };
+        if (mode == "ground") {
+            srun(2);
+            check(!sowing(), "talajhajtás: a bekapcsoláskor már leengedett gép kuplungja old");
+            auto lift_and_lower = [&] {
+                hw.work_contact = false;
+                srun(2);
+                check(!sowing(), "talajhajtás: kiemelve old");
+                hw.work_contact = true;
+                srun(1);
+            };
+            lift_and_lower();
+            check(sowing(), "talajhajtás: a leengedés indít, gomb nélkül");
+            stop_button.set_stop_all_implement_operations_state(Stop::StopImplementOperations);
+            check(wait_for([&] { return !sowing(); }, sstep, 1), "talajhajtás: a STOP gomb oldja a kuplungot");
+            stop_button.set_stop_all_implement_operations_state(Stop::PermitAllImplementsToOperationOn);
+            srun(3);
+            check(!sowing(), "talajhajtás: a STOP elengedése nem indít");
+            lift_and_lower();
+            check(sowing(), "talajhajtás: kiemelés és leengedés után újra hajt");
+        } else {
+            srun(1);
+            check(!sowing(), "bekapcsolás után nem indul magától");
+            press(vt::K_MASTER);
+            check(wait_for(sowing, sstep, 3), "START a terminálról: hajt");
+            stop_button.set_stop_all_implement_operations_state(Stop::StopImplementOperations);
+            check(wait_for([&] { return !sowing(); }, sstep, 1), "STOP gomb: leáll");
+            press(vt::K_MASTER);
+            srun(1);
+            check(!sowing(), "nyomott STOP gomb mellett a START nem indít");
+            stop_button.set_stop_all_implement_operations_state(Stop::PermitAllImplementsToOperationOn);
+            srun(3);
+            check(!sowing(), "a STOP elengedése nem indít");
+            press(vt::K_MASTER);
+            check(wait_for(sowing, sstep, 3), "új START: hajt");
+
+            // TC: az 1. szakasz nyitva, a 2. zárva, majd a TC eltűnik
+            using DDI = isobus::DataDescriptionIndex;
+            check(wait_for([&] { return seeder_app.diag().tc_connected; }, sstep, 30), "TC kapcsolat");
+            auto tc_sections = [&](std::uint32_t states) {
+                tc.send_set_value(tc.client, static_cast<std::uint16_t>(DDI::SectionControlState), 2, 1);
+                tc.send_set_value(tc.client, static_cast<std::uint16_t>(DDI::SetpointCondensedWorkState1_16), 2,
+                                  static_cast<std::int32_t>(0xFFFFFFF0u | states));
+            };
+            auto sections = [&] {
+                std::lock_guard<std::mutex> g(shared.lock);
+                const auto &st = shared.core.status();
+                return (st.section_on[0] ? 1 : 0) | (st.section_on[1] ? 2 : 0);
+            };
+            tc_sections(0x1u);
+            check(wait_for([&] { return sections() == 1; }, sstep, 3), "TC: 1. szakasz nyitva, 2. zárva");
+            tc_on = false;
+            check(wait_for([&] { return !seeder_app.diag().tc_connected; }, sstep, 15), "a TC kiesése észlelve");
+            srun(2);
+            check(sections() == 1, "TC-kiesés: a zárt szakasz zárva marad, a nyitott nyitva");
+            {
+                std::lock_guard<std::mutex> g(shared.lock);
+                check((shared.core.status().alarms_active >> static_cast<unsigned>(seeder::AlarmId::TcLost)) & 1u,
+                      "TC-kiesés: riasztás");
+            }
+            tc_on = true;
+            check(wait_for([&] { return seeder_app.diag().tc_connected; }, sstep, 40), "a TC visszatért");
+            srun(1);
+            tc_sections(0x5u);
+            check(wait_for([&] { return sections() == 3; }, sstep, 3), "a visszatért TC mindkét szakaszt nyithatja");
+
+            // terminál
+            vt_on = false;
+            check(wait_for([&] { return !sowing(); }, sstep, 8), "a terminál kiesése: leáll");
+            vt_on = true;
+            check(wait_for([&] { return seeder_app.diag().vt_connected; }, sstep, 60), "a terminál visszatért");
+            srun(2);
+            check(!sowing(), "a terminál visszatérése nem indít");
+
+            // motoros leforgatás álló gépen: a gombot nyomva kell tartani
+            {
+                std::lock_guard<std::mutex> g(shared.lock);
+                shared.core.set_param(seeder::P_sim_speed, 0);
+                shared.core.crank_reset_count();
+            }
+            srun(1);
+            int held = 0;
+            auto hstep = [&] {
+                if (held++ % 8 == 0) key_event(vt::K_CRANK_START, held == 1 ? Key::ButtonPressedOrLatched : Key::ButtonStillHeld);
+                sstep();
+            };
+            check(wait_for(sowing, hstep, 3), "leforgatás: a nyomva tartott gomb forgatja a motort");
+            stop_button.set_stop_all_implement_operations_state(Stop::StopImplementOperations);
+            check(wait_for([&] { return !sowing(); }, hstep, 1), "leforgatás: a STOP gomb megállítja");
+            stop_button.set_stop_all_implement_operations_state(Stop::PermitAllImplementsToOperationOn);
+            check(!wait_for(sowing, hstep, 3), "leforgatás: a még nyomva tartott gomb nem indítja újra");
+            key_event(vt::K_CRANK_START, Key::ButtonUnlatchedOrReleased);
+            srun(1);
+            held = 0;
+            check(wait_for(sowing, hstep, 3), "leforgatás: új lenyomásra forog");
+            key_event(vt::K_CRANK_START, Key::ButtonUnlatchedOrReleased);
+            check(wait_for([&] { return !sowing(); }, sstep, 2), "leforgatás: elengedve megáll");
+        }
+        isobus::CANHardwareInterface::stop();
+        std::printf("%s (%d hiba)\n", failures ? "SZIMULÁCIÓ: HIBA" : "SZIMULÁCIÓ: MINDEN RENDBEN", failures);
+        std::fflush(stdout);
+        std::_Exit(failures ? 1 : 0);
+    }
+
+    // --- VT: értékek frissülnek-e (elektromos hajtás: a kezelő indít)
+    check(!sowing(), "a kapcsolat felépülése nem indítja a gépet");
+    press(vt::K_MASTER);
+    run(4);
     check(vt.number(vt::OUT_SPEED) == 80, "VT: sebesség = 8,0 km/h");
     check(vt.pointer(vt::OP_K_MASTER) == vt::PIC_K_MASTER[1], "VT: vetés BE softkey ikon");
     check(vt.pointer(vt::OP_METER1) == vt::PIC_METER[static_cast<int>(seeder::MeterView::Work)], "VT: 1. adagoló hajt");
@@ -436,7 +591,7 @@ int main(int argc, char **argv) {
         tc.send_set_value(tc.client, static_cast<std::uint16_t>(DDI::SetpointCondensedWorkState1_16), 2,
                           static_cast<std::int32_t>(0xFFFFFFF0u | 0x1u));
         // TC-GEO: 1. adagoló 150 kg/ha (mg/m²: ×100)
-        tc.send_set_value(tc.client, static_cast<std::uint16_t>(DDI::SetpointMassPerAreaApplicationRate), 3, 15000);
+        tc.send_set_value(tc.client, static_cast<std::uint16_t>(DDI::SetpointMassPerAreaApplicationRate), 1000, 15000);
     }
     wait_for([] { return false; }, step, 2);
     {
@@ -458,6 +613,10 @@ int main(int argc, char **argv) {
         std::lock_guard<std::mutex> g(shared.lock);
         shared.core.set_param(seeder::P_meter_count, 1);
     }
+    run(1);
+    check(seeder_app.diag().ddop_uploads == uploads_before, "vetés közben a DDOP nem cserélődik");
+    press(vt::K_MASTER);   // vetés KI
+    check(wait_for([&] { return seeder_app.diag().ddop_uploads > uploads_before; }, step, 5), "megállás után új DDOP készül");
     check(wait_for([&] { return seeder_app.diag().ddop_uploads > uploads_before && seeder_app.diag().tc_connected; },
                    step, 40),
           "adagolószám változás után a DDOP újratöltődött");
@@ -476,12 +635,15 @@ int main(int argc, char **argv) {
                   caps.feeder_count == 1 && (caps.features & EXTDISP_FEATURE_WIFI_SERVICE) &&
                   (caps.features & EXTDISP_FEATURE_MACHINE_CALIB) && caps.fw_major == 2,
               "kijelző: képességek = vetőgép, v1, 1 adagoló, WiFi szerviz, leforgatás");
-        // szívverés 200 ms-onként (a step 50 ms)
-        int hb_div = 0;
+        // szívverés 200 ms-onként
+        auto hb_last = std::chrono::steady_clock::now();
         std::uint8_t hb_flags = 0;
         bool hb_on = true;
         auto dstep = [&] {
-            if (hb_on && hb_div++ % 4 == 0) disp.heartbeat(hb_flags);
+            if (hb_on && std::chrono::steady_clock::now() - hb_last >= 200ms) {
+                hb_last = std::chrono::steady_clock::now();
+                disp.heartbeat(hb_flags);
+            }
             step();
         };
         check(wait_for([&] { return seeder_app.ext_display().connected(); }, dstep, 5), "kijelző: a szívverés él");

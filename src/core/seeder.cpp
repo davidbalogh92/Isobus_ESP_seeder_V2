@@ -421,6 +421,17 @@ void Seeder::set_master(bool on) {
     if (!on && prefill_ == PrefillState::AfterRun) prefill_ = PrefillState::Idle;
 }
 
+void Seeder::stop_all() {
+    set_master(false);
+    crank_hold(false);
+    prefill_stop();
+    motor_tune_stop();
+    jam_test_stop();
+}
+bool Seeder::service_requested() const {
+    return crank_.hold || prefill_ != PrefillState::Idle || tuner_.active() || jam_[0].testing() || jam_[1].testing();
+}
+
 void Seeder::set_meter(int i, bool on) {
     if (i >= 0 && i < MAX_METERS) meter_enable_[i] = on;
 }
@@ -1080,7 +1091,7 @@ void Seeder::tick(const TickInputs &input) {
         master_ = false;   // és nincs vetés BE/KI gomb: a munkakapcsoló indít
     }
     // talajhajtásnál a vetés "be van kapcsolva": a munkakapcsoló (gép lent) és a haladás dönt
-    const bool master = elec ? master_ : true;
+    const bool master = elec ? master_ : in.permission;
     const bool invert = S.out_invert != 0;
 
     if (S.sim_inputs) update_simulation(in, dt);
@@ -1382,7 +1393,7 @@ void Seeder::tick(const TickInputs &input) {
             motor_[i].reset();
             outputs_.motor_pwm_pct[i] = 0.0f;
             // a kuplungot alapból csak a szakaszolás / a gombok kapcsolják (kiemelt gépnél úgysem forog)
-            outputs_.clutch_drive[i] = exists && meter_on[i] && (S.clutch_lift == 0 ? work_ok : true);
+            outputs_.clutch_drive[i] = exists && master && meter_on[i] && (S.clutch_lift == 0 ? work_ok : true);
             m.running = outputs_.clutch_drive[i] && moving && work_ok;
             alarms_.set(METER_RATE[i], false);
             alarms_.set(METER_JAM[i], false);

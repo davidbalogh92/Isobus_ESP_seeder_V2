@@ -3,6 +3,7 @@
 #include "seeder/vt_ids.hpp"
 #include "aux_label_protocol.h"
 
+#include <algorithm>
 #include <cstdio>
 
 namespace app {
@@ -130,6 +131,27 @@ void AuxN::store(std::uint64_t name, std::uint16_t model, const std::vector<AuxA
         }
     devs_.insert(devs_.begin(), dev);   // a legutóbb használt elöl
     if (devs_.size() > MAX_DEVICES) devs_.resize(MAX_DEVICES);
+    ++stores_;
+    if (save_blob_) save_blob_(aux_serialize(devs_));
+}
+
+std::vector<AuxDevice> AuxN::devices() {
+    std::lock_guard<std::mutex> g(mx_);
+    ensure_loaded();
+    std::vector<AuxDevice> r = devs_;
+    for (auto &d : r)   // régi poolból maradt funkció kimarad
+        d.list.erase(std::remove_if(d.list.begin(), d.list.end(), [](const AuxAssignment &a) { return !find_fn(a.function); }),
+                     d.list.end());
+    return r;
+}
+
+void AuxN::store_all(std::vector<AuxDevice> devs) {
+    std::lock_guard<std::mutex> g(mx_);
+    loaded_ = true;
+    // az alap a legutóbb módosítottat a végére teszi, a tárban az van elöl
+    std::reverse(devs.begin(), devs.end());
+    if (devs.size() > MAX_DEVICES) devs.resize(MAX_DEVICES);
+    devs_ = std::move(devs);
     ++stores_;
     if (save_blob_) save_blob_(aux_serialize(devs_));
 }

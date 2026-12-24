@@ -37,6 +37,7 @@ enum class Expander : std::uint8_t { None, PCA9555, TCA9554, PCA9685 };
 // FONTOS: a GPIO45 (strapping) a W5500 INT-re kötött → a flash VDD_SPI eFuse-t 3,3 V-ra kell égetni
 // az első feltöltés előtt (docs/HARDVER_RCV17_HU.md).
 #if defined(SEEDER_BOARD_RCV17)
+constexpr const char *HARDWARE_ID = "RCV17";   // az ISOBUS azonosító üzenetben (ASCII)
 constexpr const char *NAME = TRN("ESP32S3 RCv1.7 (16 MB, PSRAM nélkül)");
 constexpr std::size_t LOG_LINES = 48;                // webes napló: PSRAM nélkül kevesebb sor (≈ 8 kB)
 constexpr int CAN_TX_GPIO = 17;
@@ -100,6 +101,7 @@ constexpr PinInfo PINMAP[] = {
     {TRN("W5500: MISO37 MOSI35 SCLK36 CS38 INT45 RST48"), TRN("Ethernet"), TRN("AgOpenGPS, web, Windows-program")},
 };
 #else
+constexpr const char *HARDWARE_ID = "WAVESHARE-8DI8RO";   // az ISOBUS azonosító üzenetben (ASCII)
 constexpr const char *NAME = TRN("Waveshare ESP32-S3-ETH-8DI-8RO-C (16 MB)");
 constexpr std::size_t LOG_LINES = 120;               // webes napló (≈ 20 kB)
 constexpr int CAN_TX_GPIO = 17;
