@@ -368,6 +368,12 @@ cmake -S host -B build-host && cmake --build build-host -j && ctest --test-dir b
 * `src/esp` – board profiles, I/O, Wi-Fi, OTA, NVS / panelprofilok, I/O
 * `tests/host/isobus_sim.cpp` – full ISOBUS simulation on a virtual CAN (VT + TC server) / teljes ISOBUS-szimuláció
 * `tests/host/web_demo.cpp` – the web interface on a PC (`-DSEEDER_WEB_DEMO=ON`, then `web_demo 8080`)
+* `tests/host/virtual_implement.cpp` – virtual implement: the seeder as a PC program on a real terminal such as
+  AgIsoVirtualTerminal, without hardware, over a TCP hub or a CANlink (`-DSEEDER_VIRTUAL_IMPLEMENT=ON`, then
+  `virtual_seeder --interface 127.0.0.1:30004`; `--speed 8` if there is no tractor on the bus). Hub, terminal and
+  virtual tractor: [try ISOBUS at home](https://gunicsba.github.io/ISOBUS/otthoni_proba_en.html) / virtuális munkagép:
+  a vetőgép PC-s programként egy valódi terminálon, hardver nélkül
+  ([ISOBUS otthoni próba](https://gunicsba.github.io/ISOBUS/otthoni_proba_hu.html))
 
 Parameters / a paraméterek leírása: [docs/PARAMETEREK_HU.md](docs/PARAMETEREK_HU.md).
 

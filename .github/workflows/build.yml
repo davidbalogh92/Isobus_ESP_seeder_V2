@@ -31,7 +31,7 @@ jobs:
         run: python -m unittest discover -s tests/python -v
       - name: PC-s fordítás (vezérlőmag + ISOBUS réteg)
         run: |
-          cmake -S host -B build-host -DCMAKE_BUILD_TYPE=Release
+          cmake -S host -B build-host -DCMAKE_BUILD_TYPE=Release -DSEEDER_VIRTUAL_IMPLEMENT=ON
           cmake --build build-host -j 4
       - name: Unit tesztek + pool ellenőrzés + ISOBUS szimuláció (400 és 480 px)
         run: ctest --test-dir build-host --output-on-failure
@@ -129,6 +129,25 @@ jobs:
         with:
           name: VETOGEP-windows
           path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  virtual:
+    name: Virtuális munkagép (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fordítás
+        run: |
+          cmake -S host -B build-host -DSEEDER_VIRTUAL_IMPLEMENT=ON
+          cmake --build build-host --config Release --target virtual_seeder test_app
+      - name: Tesztek hardver nélkül
+        run: ctest --test-dir build-host -C Release -R "^(app|virtual_implement)$" --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VETOGEP-virtualis
+          path: build-host/Release/virtual_seeder.exe
           if-no-files-found: error
           retention-days: 30
 

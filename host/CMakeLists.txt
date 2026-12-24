@@ -9,6 +9,11 @@ project(seeder_host CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(MSVC)
+  add_compile_options(/utf-8 /MP3)
+  # egyetlen .exe, amely frissen telepített Windowson is elindul
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 option(SEEDER_WITH_ISOBUS "AgIsoStack++ alapú ISOBUS réteg és szimulátor fordítása" ON)
@@ -129,4 +134,43 @@ if(SEEDER_WITH_ISOBUS AND SEEDER_WEB_DEMO)
   target_compile_definitions(web_demo PRIVATE WEB_DIR="${ROOT}/web" POOL_FILE="${ROOT}/generated/object_pool.iop"
                                               POOL_FILE_EN="${ROOT}/generated/object_pool_en.iop")
   target_link_libraries(web_demo seeder_app isobus::Isobus isobus::HardwareIntegration)
+endif()
+
+# Virtuális munkagép valódi terminálhoz, TCP-n (Proemion CANlink protokoll), hardver nélkül – tests/host/virtual_implement.cpp
+option(SEEDER_VIRTUAL_IMPLEMENT "Virtuális munkagép fordítása" OFF)
+if(SEEDER_WITH_ISOBUS AND SEEDER_VIRTUAL_IMPLEMENT)
+  # A rögzített AgIsoStack++ még nem tartalmazza a CANlink meghajtót: csak ezt a két fájlt vesszük egy későbbi
+  # verzióból, így a stack ugyanaz marad, mint a firmware-ben. Verzióváltáskor ez a letöltés elhagyható.
+  set(_canlink_url https://raw.githubusercontent.com/Open-Agriculture/AgIsoStack-plus-plus/7518c62923f8c50c0eab045ce35b8e454d04ac15/hardware_integration)
+  set(_canlink_dir ${CMAKE_CURRENT_BINARY_DIR}/canlink)
+  file(DOWNLOAD ${_canlink_url}/include/isobus/hardware_integration/proemion_canlink_interface.hpp
+       ${_canlink_dir}/isobus/hardware_integration/proemion_canlink_interface.hpp
+       EXPECTED_HASH SHA256=6680cbbbad4426f29835227ce1fcf8c657dc9bc339ced8421c7ae9ffe828b830)
+  file(DOWNLOAD ${_canlink_url}/src/proemion_canlink_interface.cpp ${_canlink_dir}/proemion_canlink_interface.cpp
+       EXPECTED_HASH SHA256=6aeb469d5cf24231eb73465a8aa98845c2a3b618262e214ce362c2cff81f6348)
+
+  set(_embedded_pools)
+  foreach(_pool "object_pool:POOL_HU" "object_pool_en:POOL_EN")
+    string(REPLACE ":" ";" _pool ${_pool})
+    list(GET _pool 0 _pool_file)
+    list(GET _pool 1 _pool_name)
+    set(_pool_cpp ${CMAKE_CURRENT_BINARY_DIR}/${_pool_name}.cpp)
+    add_custom_command(OUTPUT ${_pool_cpp}
+      COMMAND ${CMAKE_COMMAND} -DIN=${ROOT}/generated/${_pool_file}.iop -DOUT=${_pool_cpp} -DNAME=${_pool_name}
+              -P ${CMAKE_CURRENT_SOURCE_DIR}/pool_to_cpp.cmake
+      DEPENDS ${ROOT}/generated/${_pool_file}.iop pool_to_cpp.cmake)
+    list(APPEND _embedded_pools ${_pool_cpp})
+  endforeach()
+
+  add_executable(virtual_seeder ${ROOT}/tests/host/virtual_implement.cpp ${_canlink_dir}/proemion_canlink_interface.cpp
+                                ${_embedded_pools})
+  target_include_directories(virtual_seeder PRIVATE ${_canlink_dir})
+  target_link_libraries(virtual_seeder seeder_app Threads::Threads)
+  if(WIN32)
+    target_link_libraries(virtual_seeder ws2_32)
+  endif()
+
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME virtual_implement COMMAND ${Python3_EXECUTABLE} ${ROOT}/tests/host/virtual_implement_test.py $<TARGET_FILE:virtual_seeder>)
+  set_tests_properties(virtual_implement PROPERTIES TIMEOUT 60)
 endif()
