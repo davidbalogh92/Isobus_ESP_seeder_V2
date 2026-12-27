@@ -44,18 +44,20 @@ a pool feltöltését. Javítás: `std::mutex` a `push` köré (a peek / pop egy
   minta) – a `test_queue` (ctest: lockfree_queue_multi_writer) javítás nélkül elbukik.
 * A szálkezelést (VT kliens `initialize(true)`) nem alakítjuk át: a zár az általános javítás.
 
-## Angol nyelv (i18n)
+## Fordítások (i18n: angol, orosz)
 
 * A forrásban minden szöveg magyar. Kezelőnek szóló szöveg **csak jelölve** kerülhet be: C++-ban `tr("…")`
   (adatban, pl. táblázatban `TRN("…")`, megjelenítéskor `tr()`), a weben `T('…')` / `TN('…')` (helyőrző:
   `{0}`), a Windows-programban `L.T("…")` / `L.N("…")`. A VT pool szövegei a generátorban automatikusan fordulnak.
-* Az angol szöveg a `tools/i18n/en_*.py` szótárakba kerül (VT, paraméterek, firmware, web, Windows), utána
+* A fordítások a `tools/i18n/{en,ru}_*.py` szótárakba kerülnek (VT, paraméterek, firmware, web, Windows), utána
   `python tools/gen_i18n.py` és `python tools/pool/generate_pool.py --preview`. Hiányzó fordítás, eltérő
-  printf / `{0}` helyőrző vagy a VT-n el nem férő angol felirat → a generátor hibával leáll (rövidebb VT-alak:
-  `EN_VT_ONLY`). A `tests/python/test_i18n.py` a tr() nélkül maradt magyar szövegeket is kiszűri.
+  printf / `{0}` helyőrző vagy a VT-n el nem férő felirat → a generátor hibával leáll (rövidebb VT-alak:
+  `EN_VT_ONLY` / `RU_VT_ONLY`). A `tests/python/test_i18n.py` a tr() nélkül maradt magyar szövegeket is kiszűri.
 * A napló (`web::log`) szándékosan magyar marad.
-* A VT pool két nyelven készül, azonos objektumazonosítókkal (`object_pool.iop`, `object_pool_en.iop`); a
-  méretezési tábla nyelvenként külön (`vt::POOL_TABLES`). A nyelvet a `SeederApp::vt_language_step` választja.
+* A VT pool három nyelven készül, azonos objektumazonosítókkal (`object_pool.iop`, `object_pool_en.iop`,
+  `object_pool_ru.iop`); az orosz pool ISO 8859-5 kódolású, FontType 5 (a futásidejű szövegeket a `vt_cyrillic`
+  kódolja). A méretezési tábla nyelvenként külön (`vt::POOL_TABLES`). A nyelvet a `SeederApp::vt_language_step`
+  választja (`ui_lang`: 0 automatikus, 1 magyar, 2 angol, 3 orosz; a terminál Language Commandja szerint).
 
 ## Ellenőrzés
 

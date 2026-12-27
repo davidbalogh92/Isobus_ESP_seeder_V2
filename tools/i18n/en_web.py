@@ -507,4 +507,6 @@ EN = {
     "Feltöltöd: {0} ({1} kB)? Utána újraindul.": "Upload: {0} ({1} kB)? It restarts afterwards.",
     "Feltöltés… ne kapcsold ki a tápot.": "Uploading… do not switch off the power.",
     "Hiba: {0}": "Error: {0}",
+    "A felület nyelve a terminálon, a weben és a Windows-programban.":
+        "The interface language on the terminal, the web and the Windows program.",
 }

@@ -105,7 +105,9 @@ std::uint32_t condensed_state(const bool *on, int count) {
 
 /// a DDOP-ot meghatározó beállítások és a felület nyelve (nyelvváltáskor a feliratok miatt újratöltés kell)
 std::uint32_t ddop_hash(const seeder::Settings &s) {
-    return seeder::ddop_relevant_hash(s) ^ (seeder::lang() == seeder::Lang::En ? 0x9E3779B9u : 0u);
+    const std::uint32_t lh = seeder::lang() == seeder::Lang::En ? 0x9E3779B9u
+                           : seeder::lang() == seeder::Lang::Ru ? 0x85EBCA6Bu : 0u;
+    return seeder::ddop_relevant_hash(s) ^ lh;
 }
 
 bool build_ddop(isobus::DeviceDescriptorObjectPool &p, const seeder::Settings &s, std::uint64_t client_name) {
@@ -115,11 +117,11 @@ bool build_ddop(isobus::DeviceDescriptorObjectPool &p, const seeder::Settings &s
     const std::uint32_t hash = ddop_hash(s);
     char label[8];
     std::snprintf(label, sizeof(label), "SD%05X", static_cast<unsigned>(hash & 0xFFFFFu));
-    // a felület nyelve (magyar / angol), tizedesvessző, 24 órás idő, metrikus mértékegységek; a feliratok
+    // a felület nyelve (magyar / angol / orosz), tizedesvessző, 24 órás idő, metrikus mértékegységek; a feliratok
     // (designator) is ezen a nyelven – nyelvváltáskor új DDOP (más címke) megy fel
-    const bool en = seeder::lang() == seeder::Lang::En;
-    const std::array<std::uint8_t, 7> loc = {static_cast<std::uint8_t>(en ? 'e' : 'h'),
-                                             static_cast<std::uint8_t>(en ? 'n' : 'u'), 0x00, 0x00, 0x00, 0x00, 0xFF};
+    const char *code = seeder::lang_code(seeder::lang());
+    const std::array<std::uint8_t, 7> loc = {static_cast<std::uint8_t>(code[0]),
+                                             static_cast<std::uint8_t>(code[1]), 0x00, 0x00, 0x00, 0x00, 0xFF};
     bool ok = p.add_device(tr("Vetogep ESP32"), "2.0.0", "ESP32S3", label, loc, {}, client_name);
 
     // --- eszköz

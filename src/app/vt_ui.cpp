@@ -90,6 +90,42 @@ std::string vt_latin1(const char *s, std::size_t max_chars) {
     return out;
 }
 
+std::string vt_cyrillic(const char *s, std::size_t max_chars) {
+    std::string out;
+    if (!s) return out;
+    const auto *p = reinterpret_cast<const unsigned char *>(s);
+    while (*p && out.size() < max_chars) {
+        unsigned cp = *p;
+        int extra = 0;
+        if (cp >= 0xF0) { cp &= 0x07; extra = 3; }
+        else if (cp >= 0xE0) { cp &= 0x0F; extra = 2; }
+        else if (cp >= 0xC0) { cp &= 0x1F; extra = 1; }
+        ++p;
+        for (int i = 0; i < extra && (*p & 0xC0) == 0x80; ++i, ++p) cp = (cp << 6) | (*p & 0x3F);
+        char ch;
+        if (cp >= 0x0410 && cp <= 0x042F) ch = static_cast<char>(0xB0 + (cp - 0x0410));       // А–Я
+        else if (cp >= 0x0430 && cp <= 0x044F) ch = static_cast<char>(0xD0 + (cp - 0x0430));   // а–я
+        else if (cp == 0x0401) ch = static_cast<char>(0xA1);                                    // Ё
+        else if (cp == 0x0451) ch = static_cast<char>(0xF1);                                    // ё
+        else if (cp == 0x2116) ch = static_cast<char>(0xF0);                                    // №
+        else if (cp == 0x2013 || cp == 0x2014) ch = '-';
+        else if (cp == 0x2192) ch = '>';
+        else if (cp == 0x00AB || cp == 0x00BB) ch = '"';
+        else if (cp == 0x00B0) ch = 'C';                                                       // °
+        else if (cp == 0x2026) {                                                               // …
+            if (out.size() + 3 > max_chars) break;
+            out += "...";
+            continue;
+        } else ch = cp <= 0x7E ? static_cast<char>(cp) : '?';
+        out += ch;
+    }
+    return out;
+}
+
+std::string vt_text(const char *utf8, std::size_t max_chars) {
+    return seeder::lang() == seeder::Lang::Ru ? vt_cyrillic(utf8, max_chars) : vt_latin1(utf8, max_chars);
+}
+
 int geo_picture(int hitch, float b_m, float c_m) {
     const bool wheels_front = c_m < b_m;
     if (hitch == 0) return 0;
@@ -538,7 +574,7 @@ void VtUi::update(const Snapshot &s) {
     if (s.st.message_seq != last_msg_seq_) {
         last_msg_seq_ = s.st.message_seq;
         msg_timer_ = (s.st.message && *s.st.message) ? 4.0f : 0.0f;
-        if (msg_timer_ > 0.0f) text(vt::STR_MSG_DYN, vt_latin1(s.st.message, 25));
+        if (msg_timer_ > 0.0f) text(vt::STR_MSG_DYN, vt_text(s.st.message, 25));
     } else if (msg_timer_ > 0.0f) {
         msg_timer_ -= 0.2f;
     }
@@ -848,7 +884,7 @@ void VtUi::update_calib(const Snapshot &s) {
                                                    vt::STR_CROP_4,  vt::STR_CROP_5,  vt::STR_CROP_6,  vt::STR_CROP_7,
                                                    vt::STR_CROP_8,  vt::STR_CROP_9,  vt::STR_CROP_10, vt::STR_CROP_11,
                                                    vt::STR_CROP_12, vt::STR_CROP_13, vt::STR_CROP_14, vt::STR_CROP_15};
-        for (int k = 0; k < 16; ++k) text(CROP_STR[k], vt_latin1(tr(seeder::chart::crop_name(k)), 14));
+        for (int k = 0; k < 16; ++k) text(CROP_STR[k], vt_text(tr(seeder::chart::crop_name(k)), 14));
     }
     num(vt::VT_IN_CAL_CROP_DEF.id, cr.crop);
     num(vt::VT_IN_CAL_TURNS_DEF.id, cr.turn_option);
@@ -868,7 +904,7 @@ void VtUi::update_calib(const Snapshot &s) {
     num(vt::VT_IN_CAL_TSCALE_DEF.id, custom_raw(vt::VT_IN_CAL_TSCALE_DEF, cr.test_scale));
     num(vt::VT_IN_CAL_MEAS_DEF.id, custom_raw(vt::VT_IN_CAL_MEAS_DEF, cr.measured_kg));
     num(vt::OUT_CAL_SCALE, std::lround(r.scale * 10.0));
-    text(vt::STR_SETUP_DYN, vt_latin1(tr(r.setup), 16));
+    text(vt::STR_SETUP_DYN, vt_text(tr(r.setup), 16));
     num(vt::OUT_CAL_EXPECT, std::lround(r.expected_kg * 1000.0));
     num(vt::OUT_CAL_NEW, r.corrected_valid ? std::lround(r.corrected_scale * 10.0) : 0);
     num(vt::OUT_CAL_REVS, std::lround(cr.counted_revs * 10.0f));
@@ -930,7 +966,7 @@ void VtUi::update_tune(const Snapshot &s) {
         for (char *q = nb; *q; ++q)
             if (*q == '.') *q = ',';
         std::snprintf(eb, sizeof eb, tr("- a kiömlő alá edényt (kb. %s kg jöhet ki)"), nb);
-        text(vt::STR_TUNE_EST, vt_latin1(eb, 48));
+        text(vt::STR_TUNE_EST, vt_text(eb, 48));
     }
     const int meter = active || st.tune_phase == seeder::TunePhase::Done ? st.tune_meter : tune_meter_.load();
     num(vt::OP_TUNE_METER, vt::STR_METER[meter == 1 ? 1 : 0]);
@@ -939,7 +975,7 @@ void VtUi::update_tune(const Snapshot &s) {
     const char *msg = st.tune_message && *st.tune_message
                           ? st.tune_message
                           : (elec ? tr("Álló gép, vetés KI - tégy alá edényt") : tr("Csak elektromos hajtással"));
-    text(vt::STR_TUNE_MSG, vt_latin1(msg, 48));
+    text(vt::STR_TUNE_MSG, vt_text(msg, 48));
     num(vt::OUT_TUNE_PROG, st.tune_progress);
     num(vt::OUT_TUNE_PWM, std::lround(s.out.motor_pwm_pct[meter == 1 ? 1 : 0] * 10.0f));
     num(vt::OUT_TUNE_RPM, std::lround(st.meter[meter == 1 ? 1 : 0].rpm * 10.0f));
@@ -967,12 +1003,12 @@ void VtUi::update_jam(const Snapshot &s) {
     num(vt::OP_JAM_METER, vt::STR_METER[m]);
     num(vt::OP_K_JAM_METER, vt::PIC_K_JAM_METER[m]);
     num(vt::OP_JAM_DRV, vt::STR_DRV[seeder::keya_drive(set) ? 3 : (set.motor_driver >= 0 && set.motor_driver < 3 ? set.motor_driver : 0)]);
-    text(vt::STR_JAM_STATE, vt_latin1(seeder::jam_phase_label(j.phase), 22));
+    text(vt::STR_JAM_STATE, vt_text(seeder::jam_phase_label(j.phase), 22));
     const char *msg = j.message && *j.message ? j.message
                       : !seeder::motor_reversible(set)
                           ? tr("Irányváltós bekötés kell (PWM+DIR / IBT-2)")
                           : (set.unjam_enable ? tr("Álló gép, vetés KI - Start: próba") : tr("Visszafordítás kikapcsolva"));
-    text(vt::STR_JAM_MSG, vt_latin1(msg, 48));
+    text(vt::STR_JAM_MSG, vt_text(msg, 48));
     num(vt::OUT_JAM_SET, std::lround(set.unjam_deg));
     num(vt::OUT_JAM_DEG, j.last.valid ? std::lround(j.last.degrees) : 0);
     num(vt::OUT_JAM_PULSES, j.last.valid ? static_cast<long>(j.last.pulses) : 0);

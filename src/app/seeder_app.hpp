@@ -46,7 +46,7 @@ struct Snapshot {
     bool ext_connected = false;           ///< a külső kijelző szívverése él
 };
 
-/// egy beágyazott VT object pool (nyelvenként egy: magyar és angol, azonos objektumazonosítókkal)
+/// egy beágyazott VT object pool (nyelvenként egy: magyar, angol és orosz, azonos objektumazonosítókkal)
 struct PoolImage {
     const std::uint8_t *data = nullptr;
     std::uint32_t size = 0;
@@ -133,11 +133,15 @@ public:
     bool aux_input(std::uint16_t function, std::uint16_t value1);
 
     /// Indítás a CAN hardver elindítása után.
-    /// @param hu, en  a beágyazott object poolok (élettartamuk végig érvényes kell legyen). A terminálra a
-    ///                felület nyelvének megfelelő kerül (lásd vt_language_step).
-    bool start(std::uint8_t can_channel, PoolImage hu, PoolImage en);
+    /// @param hu, en, ru  a beágyazott object poolok (élettartamuk végig érvényes kell legyen). A terminálra a
+    ///                    felület nyelvének megfelelő kerül (lásd vt_language_step).
+    bool start(std::uint8_t can_channel, PoolImage hu, PoolImage en, PoolImage ru);
     /// a felület nyelvének megfelelő pool (a web / Windows-program virtuális terminálja is ezt rajzolja)
-    PoolImage active_pool() const { return pools_[seeder::lang() == seeder::Lang::En ? 1 : 0]; }
+    PoolImage active_pool() const { return pools_[pool_index(seeder::lang())]; }
+    /// a nyelv sorszáma a poolok / POOL_TABLES tömbben (0 magyar, 1 angol, 2 orosz)
+    static constexpr std::size_t pool_index(seeder::Lang l) {
+        return l == seeder::Lang::En ? 1u : l == seeder::Lang::Ru ? 2u : 0u;
+    }
     static const char *pool_version(seeder::Lang l);
 
     /// Vezérlési ciklus (pl. 20–50 ms). Zárolja a magot.
@@ -157,9 +161,10 @@ private:
     seeder::IsobusSpeeds read_speeds();
     bool do_start();
     /// A felület nyelve és a terminálra töltött pool: a „Nyelv” beállítás (ui_lang: 0 automatikus, 1 magyar,
-    /// 2 angol) és a terminál Language Command üzenete szerint. Automatikusnál a VT kliens csak akkor indul,
-    /// ha a terminál nyelve ismert (magyar → magyar pool, más → angol), vagy LANG_WAIT_S alatt nem küldött
-    /// nyelvet (→ angol). Később érkező / változó nyelvnél a VT kapcsolat az új poollal újraindul.
+    /// 2 angol, 3 orosz) és a terminál Language Command üzenete szerint. Automatikusnál a VT kliens csak akkor
+    /// indul, ha a terminál nyelve ismert (magyar → magyar pool, orosz → orosz pool, más → angol), vagy
+    /// LANG_WAIT_S alatt nem küldött nyelvet (→ angol). Később érkező / változó nyelvnél a VT kapcsolat az új
+    /// poollal újraindul.
     void vt_language_step(float dt_s, int ui_lang);
     void vt_begin(seeder::Lang l);
     void vt_switch(seeder::Lang l);
@@ -202,7 +207,7 @@ private:
     bool start_pending_ = false;
     float start_delay_ = 0.0f;
     std::uint8_t can_channel_ = 0;
-    PoolImage pools_[2];
+    PoolImage pools_[3];
     bool vt_initialized_ = false;          ///< a VT kliens elindult (pool regisztrálva)
     seeder::Lang vt_pool_lang_ = seeder::Lang::Hu;
     float lang_wait_s_ = 0.0f;             ///< mióta várunk a terminál nyelvére

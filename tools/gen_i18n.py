@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Angol szótár generálása a firmware-nek, a webes felületnek és a Windows-programnak.
+"""Fordítási szótárak generálása (angol és orosz) a firmware-nek, a webes felületnek és a Windows-programnak.
 
-Forrás: tools/i18n/*.py (magyar → angol). A generátor összegyűjti, mely szövegekre van szükség:
-  * firmware (src/core/i18n_en_gen.cpp): a C++ forrásban tr("…") / TRN("…") jelölt szövegek és a
+Forrás: tools/i18n/{en,ru}_*.py (magyar → fordítás). A generátor összegyűjti, mely szövegekre van szükség:
+  * firmware (src/core/i18n_{en,ru}_gen.cpp): a C++ forrásban tr("…") / TRN("…") jelölt szövegek és a
     paraméterek (tools/params_def.py) feliratai, súgói, választható értékei, csoportjai;
-  * web (web/index.html, a /*I18N-EN*/ … /*/I18N-EN*/ jelölők között): a HTML szövegei és a
-    T('…') / T("…") jelölt szövegek;
-  * Windows-program (windows/SeederVT/Core/I18nEn.cs): az L.T("…") jelölt szövegek.
+  * web (web/index.html, a /*I18N-EN*/ … /*/I18N-EN*/ és /*I18N-RU*/ … /*/I18N-RU*/ jelölők között): a HTML
+    szövegei és a T('…') / T("…") jelölt szövegek;
+  * Windows-program (windows/SeederVT/Core/I18n{En,Ru}.cs): az L.T("…") jelölt szövegek.
 Hiányzó fordítás vagy eltérő printf-specifikátor esetén hibával leáll.
 
 Használat:  python tools/gen_i18n.py [--check]
@@ -23,12 +23,26 @@ sys.path.insert(0, str(ROOT / "tools"))
 import i18n  # noqa: E402
 import params_def as pd  # noqa: E402
 
-OUT_CPP = ROOT / "src" / "core" / "i18n_en_gen.cpp"
+LANGS = i18n.LANGS
+
+
+def out_cpp(lang: str) -> Path:
+    return ROOT / "src" / "core" / f"i18n_{lang}_gen.cpp"
+
+
+def out_cs(lang: str) -> Path:
+    return ROOT / "windows" / "SeederVT" / "Core" / f"I18n{lang.capitalize()}.cs"
+
+
+def web_markers(lang: str) -> tuple[str, str]:
+    return f"/*I18N-{lang.upper()}*/", f"/*/I18N-{lang.upper()}*/"
+
+
 WEB = ROOT / "web" / "index.html"
-OUT_CS = ROOT / "windows" / "SeederVT" / "Core" / "I18nEn.cs"
 CPP_DIRS = [ROOT / "src" / "core", ROOT / "src" / "app", ROOT / "src" / "esp", ROOT / "include" / "seeder"]
 CS_DIR = ROOT / "windows" / "SeederVT"
-WEB_BEGIN, WEB_END = "/*I18N-EN*/", "/*/I18N-EN*/"
+# visszafelé kompatibilitás: az angol blokk jelölői
+WEB_BEGIN, WEB_END = web_markers("en")
 
 _C_LIT = r'"(?:[^"\\\n]|\\.)*"'
 _CPP_CALL = re.compile(r'\b(?:tr|TRN)\(\s*((?:' + _C_LIT + r'\s*)+)\)')
@@ -73,7 +87,7 @@ def cpp_strings() -> dict[str, str]:
     found: dict[str, str] = {}
     for d in CPP_DIRS:
         for f in sorted(list(d.glob("*.cpp")) + list(d.glob("*.hpp"))):
-            if f.name in ("i18n_en_gen.cpp", "params_gen.hpp", "i18n.hpp"):
+            if f.name == "params_gen.hpp" or f.name == "i18n.hpp" or re.fullmatch(r"i18n_\w+_gen\.cpp", f.name):
                 continue
             src = strip_cpp_comments(f.read_text(encoding="utf-8"))
             for m in _CPP_CALL.finditer(src):
@@ -127,12 +141,21 @@ def js_unescape(lit: str) -> str:
     return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), body)
 
 
+def strip_web_blocks(html: str) -> str:
+    """A generált szótárblokkok nem források."""
+    for lang in LANGS:
+        b_mark, e_mark = web_markers(lang)
+        while True:
+            b, e = html.find(b_mark), html.find(e_mark)
+            if b < 0 or e < b:
+                break
+            html = html[:b] + html[e + len(e_mark):]
+    return html
+
+
 def web_strings(html: str) -> dict[str, str]:
     found: dict[str, str] = {}
-    # a szótár blokkja nem forrás
-    b, e = html.find(WEB_BEGIN), html.find(WEB_END)
-    if b >= 0 and e > b:
-        html = html[:b] + html[e + len(WEB_END):]
+    html = strip_web_blocks(html)
     p = _HtmlText()
     p.feed(html)
     for s in p.found:
@@ -147,8 +170,9 @@ def web_strings(html: str) -> dict[str, str]:
 
 def cs_strings() -> dict[str, str]:
     found: dict[str, str] = {}
+    generated = {out_cs(lang).name for lang in LANGS}
     for f in sorted(CS_DIR.rglob("*.cs")):
-        if f.name == OUT_CS.name or "obj" in f.parts or "bin" in f.parts:
+        if f.name in generated or "obj" in f.parts or "bin" in f.parts:
             continue
         src = f.read_text(encoding="utf-8")
         for m in _CS_CALL.finditer(src):
@@ -161,26 +185,27 @@ def cs_strings() -> dict[str, str]:
 _TECH = re.compile(r"^[A-Z0-9 _/–\-:.,+()#=·]*$")   # csak nagybetű, szám, jel (pl. "GPIO47", "IN1 – GPIO4")
 
 
-def translate(needed: dict[str, str], vt_fallback=False, printf=True, tech_skip=False) -> tuple[dict[str, str], list[str]]:
+def translate(needed: dict[str, str], lang: str = "en", vt_fallback=False, printf=True,
+              tech_skip=False) -> tuple[dict[str, str], list[str]]:
     """tech_skip: a csak nagybetűs, ékezet nélküli műszaki jelölések (lábnevek) változatlanok maradnak."""
     out, errs = {}, []
     for hu, where in needed.items():
         if not i18n.needs_translation(hu) or (tech_skip and _TECH.match(hu)):
             continue
-        en = i18n.lookup(hu)
-        if en is None and vt_fallback:
-            en = i18n.lookup(hu, vt=True)
-        if en is None:
-            errs.append(f"hiányzó fordítás: {hu!r}  ({where})")
+        tr = i18n.lookup(hu, lang=lang)
+        if tr is None and vt_fallback:
+            tr = i18n.lookup(hu, vt=True, lang=lang)
+        if tr is None:
+            errs.append(f"hiányzó fordítás ({lang}): {hu!r}  ({where})")
             continue
-        if printf and i18n.printf_specs(hu) != i18n.printf_specs(en):
-            errs.append(f"eltérő printf-specifikátorok: {hu!r} → {en!r}  ({where})")
+        if printf and i18n.printf_specs(hu) != i18n.printf_specs(tr):
+            errs.append(f"eltérő printf-specifikátorok ({lang}): {hu!r} → {tr!r}  ({where})")
             continue
-        if sorted(re.findall(r"\{\d+[^}]*\}", hu)) != sorted(re.findall(r"\{\d+[^}]*\}", en)):
-            errs.append(f"eltérő {{}} helyőrzők: {hu!r} → {en!r}  ({where})")
+        if sorted(re.findall(r"\{\d+[^}]*\}", hu)) != sorted(re.findall(r"\{\d+[^}]*\}", tr)):
+            errs.append(f"eltérő {{}} helyőrzők ({lang}): {hu!r} → {tr!r}  ({where})")
             continue
-        if en != hu:
-            out[hu] = en
+        if tr != hu:
+            out[hu] = tr
     return out, errs
 
 
@@ -188,14 +213,15 @@ def c_str(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def render_cpp(pairs: dict[str, str]) -> str:
+def render_cpp(pairs: dict[str, str], lang: str) -> str:
+    L = lang.upper()
     items = sorted(pairs.items(), key=lambda kv: kv[0].encode("utf-8"))
     lines = ["// GENERÁLT FÁJL – ne szerkeszd kézzel! Forrás: tools/i18n/*.py, generátor: tools/gen_i18n.py",
-             "// A firmware magyar szövegeinek angol megfelelője, a magyar szerint (strcmp) rendezve.",
-             '#include "seeder/i18n.hpp"', "", "namespace seeder {", "const I18nPair I18N_EN[] = {"]
-    for hu, en in items:
-        lines.append(f"    {{{c_str(hu)}, {c_str(en)}}},")
-    lines += ["};", f"const std::size_t I18N_EN_COUNT = {len(items)};", "} // namespace seeder", ""]
+             f"// A firmware magyar szövegeinek {lang} megfelelője, a magyar szerint (strcmp) rendezve.",
+             '#include "seeder/i18n.hpp"', "", "namespace seeder {", f"const I18nPair I18N_{L}[] = {{"]
+    for hu, tr in items:
+        lines.append(f"    {{{c_str(hu)}, {c_str(tr)}}},")
+    lines += ["};", f"const std::size_t I18N_{L}_COUNT = {len(items)};", "} // namespace seeder", ""]
     return "\n".join(lines)
 
 
@@ -203,61 +229,80 @@ def js_str(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def render_web_block(pairs: dict[str, str]) -> str:
+def render_web_block(pairs: dict[str, str], lang: str) -> str:
+    b_mark, e_mark = web_markers(lang)
     items = sorted(pairs.items())
-    body = ",\n".join(f"  {js_str(hu)}: {js_str(en)}" for hu, en in items)
-    return f"{WEB_BEGIN}\nconst I18N_EN = {{\n{body}\n}};\n{WEB_END}"
+    body = ",\n".join(f"  {js_str(hu)}: {js_str(tr)}" for hu, tr in items)
+    return f"{b_mark}\nconst I18N_{lang.upper()} = {{\n{body}\n}};\n{e_mark}"
 
 
-def render_cs(pairs: dict[str, str]) -> str:
+def render_cs(pairs: dict[str, str], lang: str) -> str:
+    L = lang.capitalize()
     items = sorted(pairs.items(), key=lambda kv: kv[0])
     lines = ["// GENERÁLT FÁJL – ne szerkeszd kézzel! Forrás: tools/i18n/*.py, generátor: tools/gen_i18n.py",
              "using System.Collections.Generic;", "", "namespace SeederVT.Core;", "",
-             "/// <summary>A Windows-program magyar szövegeinek angol megfelelője.</summary>",
-             "public static class I18nEn", "{",
+             f"/// <summary>A Windows-program magyar szövegeinek {lang} megfelelője.</summary>",
+             f"public static class I18n{L}", "{",
              "    public static readonly Dictionary<string, string> Table = new()", "    {"]
-    for hu, en in items:
-        lines.append(f"        [{c_str(hu)}] = {c_str(en)},")
+    for hu, tr in items:
+        lines.append(f"        [{c_str(hu)}] = {c_str(tr)},")
     lines += ["    };", "}", ""]
     return "\n".join(lines)
 
 
+def replace_web_block(html: str, lang: str, block: str) -> str | None:
+    b_mark, e_mark = web_markers(lang)
+    b, e = html.find(b_mark), html.find(e_mark)
+    if b < 0 or e < b:
+        return None
+    return html[:b] + block + html[e + len(e_mark):]
+
+
 def main() -> int:
     check = "--check" in sys.argv
-    errors: list[str] = []
-    fw_needed = {**param_strings(), **cpp_strings()}
-    fw, e = translate(fw_needed, vt_fallback=True, tech_skip=True)
-    errors += e
     html = WEB.read_text(encoding="utf-8")
-    web, e = translate(web_strings(html), printf=False)
-    errors += e
-    cs, e = translate(cs_strings(), printf=False) if CS_DIR.exists() else ({}, [])
-    errors += e
+    fw_needed = {**param_strings(), **cpp_strings()}
+    web_needed = web_strings(html)
+    cs_needed = cs_strings() if CS_DIR.exists() else {}
+    outs: list[tuple[Path, str]] = []
+    counts: dict[str, tuple[int, int, int]] = {}
+    errors: list[str] = []
+    new_html = html
+    for lang in LANGS:
+        fw, e = translate(fw_needed, lang, vt_fallback=True, tech_skip=True)
+        errors += e
+        web, e = translate(web_needed, lang, printf=False)
+        errors += e
+        cs, e = translate(cs_needed, lang, printf=False)
+        errors += e
+        if errors:
+            continue
+        outs.append((out_cpp(lang), render_cpp(fw, lang)))
+        new_html = replace_web_block(new_html, lang, render_web_block(web, lang))
+        if new_html is None:
+            errors.append(f"a {WEB.name}-ben nincs {web_markers(lang)[0]} … {web_markers(lang)[1]} blokk")
+            break
+        outs.append((out_cs(lang), render_cs(cs, lang)))
+        counts[lang] = (len(fw), len(web), len(cs))
     if errors:
-        print("HIBA – angol szótár:\n  " + "\n  ".join(errors), file=sys.stderr)
+        print("HIBA – szótár:\n  " + "\n  ".join(errors), file=sys.stderr)
         return 1
-    cpp = render_cpp(fw)
-    b, en_ = html.find(WEB_BEGIN), html.find(WEB_END)
-    if b < 0 or en_ < b:
-        print(f"HIBA: a {WEB.name}-ben nincs {WEB_BEGIN} … {WEB_END} blokk", file=sys.stderr)
-        return 1
-    new_html = html[:b] + render_web_block(web) + html[en_ + len(WEB_END):]
-    cs_text = render_cs(cs)
-    outs = [(OUT_CPP, cpp), (WEB, new_html), (OUT_CS, cs_text)]
+    outs.append((WEB, new_html))
     if check:
         stale = [f.relative_to(ROOT).as_posix() for f, t in outs
                  if not f.exists() or f.read_text(encoding="utf-8") != t]
         if stale:
-            print("ELAVULT angol szótár: " + ", ".join(stale) + " – futtasd: python tools/gen_i18n.py",
+            print("ELAVULT szótár: " + ", ".join(stale) + " – futtasd: python tools/gen_i18n.py",
                   file=sys.stderr)
             return 1
-        print("angol szótár naprakész")
+        print("szótár naprakész")
         return 0
     for f, t in outs:
         if not f.exists() or f.read_text(encoding="utf-8") != t:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(t, encoding="utf-8", newline="\n")
-    print(f"angol szótár: firmware {len(fw)}, web {len(web)}, Windows {len(cs)} bejegyzés")
+    for lang, (a, b, c) in counts.items():
+        print(f"{lang} szótár: firmware {a}, web {b}, Windows {c} bejegyzés")
     return 0
 
 

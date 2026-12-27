@@ -23,9 +23,9 @@ jobs:
         run: python -m pip install pillow numpy
       - name: Paramétertábla naprakész?
         run: python tools/gen_params.py --check
-      - name: Object pool naprakész? (magyar és angol)
+      - name: Object pool naprakész? (magyar, angol és orosz)
         run: python tools/pool/generate_pool.py --check
-      - name: Angol szótár naprakész? (firmware, web, Windows-program)
+      - name: Fordítási szótárak naprakészek? (angol, orosz – firmware, web, Windows-program)
         run: python tools/gen_i18n.py --check
       - name: Python tesztek (pool szerkezet, kiadás)
         run: python -m unittest discover -s tests/python -v
@@ -110,6 +110,11 @@ jobs:
           Get-ChildItem tests/fixtures/vt/*.json | ForEach-Object {
             $p = Start-Process -FilePath out/SeederVT.exe -ArgumentList @('--render', 'generated/object_pool_en.iop', $_.FullName, "preview/en_$($_.BaseName).png") -Wait -PassThru -NoNewWindow
             if ($p.ExitCode -ne 0) { Write-Output "::error::Kirajzolás hiba (angol): $($_.Name)"; exit 1 }
+          }
+          # orosz pool (azonos objektumok, orosz feliratok)
+          Get-ChildItem tests/fixtures/vt/*.json | ForEach-Object {
+            $p = Start-Process -FilePath out/SeederVT.exe -ArgumentList @('--render', 'generated/object_pool_ru.iop', $_.FullName, "preview/ru_$($_.BaseName).png") -Wait -PassThru -NoNewWindow
+            if ($p.ExitCode -ne 0) { Write-Output "::error::Kirajzolás hiba (orosz): $($_.Name)"; exit 1 }
           }
       - name: Képek a ci-preview ágra (fejlesztői ellenőrzéshez)
         if: github.event_name != 'pull_request'

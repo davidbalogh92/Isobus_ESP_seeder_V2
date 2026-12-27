@@ -205,6 +205,22 @@ TEST(latin1_conversion) {
     CHECK(app::vt_latin1("", 4).empty());
 }
 
+TEST(cyrillic_conversion) {
+    CHECK(app::vt_cyrillic("Привет", 16) == std::string("\xBF\xE0\xD8\xD2\xD5\xE2"));
+    CHECK(app::vt_cyrillic("Ёжик №1", 16) == std::string("\xA1\xD6\xD8\xDA \xF0" "1"));
+    CHECK(app::vt_cyrillic("abcdef", 3) == "abc");                // levágás karakterre
+    CHECK(app::vt_cyrillic("a – b", 16) == "a - b");              // gondolatjel
+    CHECK(app::vt_cyrillic("€", 4) == "?");                       // nincs ISO 8859-5-ben
+    CHECK(app::vt_cyrillic(nullptr, 4).empty());
+    CHECK(app::vt_cyrillic("", 4).empty());
+    // az aktuális nyelv szerinti kódolás: magyar → Latin-1, orosz → ISO 8859-5
+    set_lang(Lang::Hu);
+    CHECK(app::vt_text("Ő", 4) == std::string("\xD5"));
+    set_lang(Lang::Ru);
+    CHECK(app::vt_text("Ж", 4) == std::string("\xB6"));
+    set_lang(Lang::Hu);
+}
+
 TEST(geo_picture_choice) {
     CHECK(app::geo_picture(0, 1.0f, 0.0f) == 0);
     CHECK(app::geo_picture(1, 4.0f, 3.0f) == 1);   // kerék a csoroszlyák előtt
@@ -215,9 +231,10 @@ TEST(geo_picture_choice) {
 
 // ------------------------------------------------------------------ pool méretezés (HD12 javítás)
 namespace {
-// lang: 0 magyar, 1 angol pool (azonos objektumok, nyelvenként saját méretezési tábla)
+// lang: 0 magyar, 1 angol, 2 orosz pool (azonos objektumok, nyelvenként saját méretezési tábla)
 std::vector<std::uint8_t> load_pool(int lang = 0) {
-    std::ifstream f(lang ? SEEDER_POOL_FILE_EN : SEEDER_POOL_FILE, std::ios::binary);
+    std::ifstream f(lang == 2 ? SEEDER_POOL_FILE_RU : (lang == 1 ? SEEDER_POOL_FILE_EN : SEEDER_POOL_FILE),
+                    std::ios::binary);
     return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 }
 std::uint16_t rd16(const std::vector<std::uint8_t> &v, std::uint32_t o) {
@@ -242,7 +259,7 @@ bool keys_fit(const std::vector<std::uint8_t> &p, const vt::PoolTables &tab, uns
 } // namespace
 
 TEST(pool_scaler_basic_120x80) {
-    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+    for (int lang = 0; lang < 3; ++lang) {   // magyar, angol és orosz pool
         const vt::PoolTables &tab = vt::POOL_TABLES[lang];
         const auto pool = load_pool(lang);
         CHECK(pool.size() > 1000);
@@ -267,7 +284,7 @@ TEST(pool_scaler_basic_120x80) {
 }
 
 TEST(pool_scaler_hd12_square_keys) {
-    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+    for (int lang = 0; lang < 3; ++lang) {   // magyar, angol és orosz pool
         const vt::PoolTables &tab = vt::POOL_TABLES[lang];
         const auto pool = load_pool(lang);
         CHECK(pool.size() > 1000);
@@ -293,7 +310,7 @@ TEST(pool_scaler_hd12_square_keys) {
 }
 
 TEST(pool_scaler_small_and_wide_keys) {
-    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+    for (int lang = 0; lang < 3; ++lang) {   // magyar, angol és orosz pool
         const vt::PoolTables &tab = vt::POOL_TABLES[lang];
         const auto pool = load_pool(lang);
         CHECK(pool.size() > 1000);
@@ -318,7 +335,7 @@ TEST(pool_scaler_small_and_wide_keys) {
 }
 
 TEST(pool_scaler_invalid_sizes_fall_back) {
-    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+    for (int lang = 0; lang < 3; ++lang) {   // magyar, angol és orosz pool
         const vt::PoolTables &tab = vt::POOL_TABLES[lang];
         const auto pool = load_pool(lang);
         CHECK(pool.size() > 1000);
@@ -410,7 +427,7 @@ TEST(virtual_screen_json_escapes_latin1) {
 }
 
 TEST(pool_scaler_vt2_replaces_aux_objects) {
-    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+    for (int lang = 0; lang < 3; ++lang) {   // magyar, angol és orosz pool
         const vt::PoolTables &tab = vt::POOL_TABLES[lang];
         const auto pool = load_pool(lang);
         CHECK(tab.aux_count == sizeof(vt::AUX_FUNCTIONS) / sizeof(vt::AUX_FUNCTIONS[0]));
@@ -436,7 +453,7 @@ TEST(pool_scaler_vt2_replaces_aux_objects) {
 }
 
 TEST(pool_scaler_chunks_match_whole_pool) {
-    for (int lang = 0; lang < 2; ++lang) {   // magyar és angol pool
+    for (int lang = 0; lang < 3; ++lang) {   // magyar, angol és orosz pool
         const vt::PoolTables &tab = vt::POOL_TABLES[lang];
         // a feltöltés darabonként méretez (PSRAM nélkül nincs hely a teljes másolatnak): bármilyen darabolás
         // pontosan az egészben méretezett poolt adja

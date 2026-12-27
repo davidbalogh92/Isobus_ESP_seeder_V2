@@ -33,12 +33,13 @@ import i18n  # noqa: E402
 from PIL import Image  # noqa: E402
 from svgr import render  # noqa: E402
 
-# A pool két nyelven készül (azonos objektumazonosítókkal): magyar és angol. A nyelvet a futtatás adja
-# (POOL_LANG: "hu" – alap, a __main__; "en" – a main() runpy-jal még egyszer lefuttatja a modult).
+# A pool több nyelven készül (azonos objektumazonosítókkal): magyar, angol és orosz. A nyelvet a futtatás adja
+# (POOL_LANG: "hu" – alap, a __main__; "en" / "ru" – a main() runpy-jal még egyszer lefuttatja a modult).
 POOL_LANG = globals().get("POOL_LANG", "hu")
-LANGS = ("hu", "en")
+LANGS = ("hu", "en", "ru")
 OUT_IOP = ROOT / "generated" / "object_pool.iop"
 OUT_IOP_EN = ROOT / "generated" / "object_pool_en.iop"
+OUT_IOP_RU = ROOT / "generated" / "object_pool_ru.iop"
 OUT_HPP = ROOT / "include" / "seeder" / "vt_ids.hpp"
 OUT_SCALE = ROOT / "include" / "seeder" / "vt_scale.hpp"
 ICON_DIR = ROOT / "assets" / "icons"
@@ -63,6 +64,8 @@ FONT_PX = {0: (6, 8), 1: (8, 8), 2: (8, 12), 3: (12, 16), 4: (16, 16), 5: (16, 2
 
 # Latin-1 font: az ő/ű nincs benne, a megszokott õ/û helyettesítést használjuk
 LATIN1_MAP = str.maketrans({"ő": "õ", "Ő": "Õ", "ű": "û", "Ű": "Û", "–": "-", "→": ">", "…": "...", "°": "°"})
+# ISO 8859-5 (cirill) font: a VT Font Attributes FontType = 5
+CYR_MAP = str.maketrans({"–": "-", "—": "-", "…": "...", "→": ">", "«": '"', "»": '"', "°": "", "€": "?"})
 
 # ------------------------------------------------------------------ VT 256 színű paletta (ISO 11783-6 B. melléklet)
 BASIC = [(0, 0, 0), (255, 255, 255), (0, 153, 0), (0, 153, 153), (153, 0, 0), (153, 0, 153), (153, 153, 0),
@@ -76,6 +79,8 @@ BG = SILVER           # világosszürke háttér mindenhol
 
 
 def vt_text(s: str) -> bytes:
+    if POOL_LANG == "ru":
+        return s.translate(CYR_MAP).encode("iso8859-5", errors="replace")
     return s.translate(LATIN1_MAP).encode("latin-1")
 
 
@@ -97,7 +102,7 @@ def tr(s: str) -> Lit:
     if POOL_LANG != "hu":
         core = s.rstrip(" ")
         if i18n.needs_translation(core):
-            t = i18n.lookup(core, vt=True)
+            t = i18n.lookup(core, vt=True, lang=POOL_LANG)
             if t is None:
                 MISSING.add(core)
                 t = core
@@ -233,7 +238,8 @@ class Pool:
                         self._children(children), name, kids=children, w=w, h=h, bg=bg)
 
     def font(self, ident, colour, size, name=None):
-        return self.put(ident, T_FONT, pack("<BBBBB", colour, size, 0, 0, 0), name, colour=colour, size=size)
+        ftype = 5 if POOL_LANG == "ru" else 0   # ISO 8859-5 (cirill) az orosz poolban
+        return self.put(ident, T_FONT, pack("<BBBBB", colour, size, ftype, 0, 0), name, colour=colour, size=size)
 
     def line_attr(self, ident, colour, width=1, name=None):
         return self.put(ident, T_LINEATTR, pack("<BBHB", colour, width, 0xFFFF, 0), name, colour=colour, width=width)
@@ -1192,9 +1198,10 @@ P.names["WORKING_SET"] = 0
 # ------------------------------------------------------------------ C++ fejléc
 def pool_version(data: bytes, lang: str = "hu") -> str:
     """7 karakteres verziócímke a pool tartalmából: ha bármi változik, a VT nem a régi tárolt poolt tölti be.
-    A nyelvet az előtag jelzi (SD: magyar, SE: angol) – a terminál a kettőt külön tárolhatja."""
+    A nyelvet az előtag jelzi (SD: magyar, SE: angol, SR: orosz) – a terminál a nyelveket külön tárolhatja."""
     import zlib
-    return ("SD" if lang == "hu" else "SE") + format(zlib.crc32(data + SCALER_REV) & 0xFFFFF, "05X")
+    prefix = {"hu": "SD", "en": "SE", "ru": "SR"}.get(lang, "SE")
+    return prefix + format(zlib.crc32(data + SCALER_REV) & 0xFFFFF, "05X")
 
 
 ARRAYS = {
@@ -1217,8 +1224,9 @@ def header_text(pools: dict) -> str:
              "#pragma once", "#include <cstdint>", "", "namespace vt {",
              f"constexpr std::uint32_t DESIGN_MASK_PX = {MASK};",
              f"constexpr std::uint32_t DESIGN_SOFTKEY_PX = {SOFTKEY};",
-             "/// a pool nyelvei (generated/object_pool.iop: magyar, generated/object_pool_en.iop: angol)",
-             "enum class PoolLang : std::uint8_t { Hu = 0, En = 1 };"]
+             "/// a pool nyelvei (generated/object_pool.iop: magyar, generated/object_pool_en.iop: angol, "
+             "generated/object_pool_ru.iop: orosz)",
+             "enum class PoolLang : std::uint8_t { Hu = 0, En = 1, Ru = 2 };"]
     for lang in LANGS:
         lines.append(f"constexpr std::uint32_t POOL_SIZE_{lang.upper()} = {len(pools[lang])};")
         lines.append(f'constexpr const char *POOL_VERSION_{lang.upper()} = "{pool_version(pools[lang], lang)}"; '
@@ -1395,7 +1403,7 @@ def scale_header(pools: dict) -> str:
     lines += ["/// egy nyelvi pool méretezési táblái",
               "struct PoolTables { const ScaleEntry *scale; std::uint32_t scale_count; const AuxObjectSpan *aux; "
               "std::uint32_t aux_count; };",
-              "constexpr PoolTables POOL_TABLES[2] = {"]
+              f"constexpr PoolTables POOL_TABLES[{len(LANGS)}] = {{"]
     for lang in LANGS:
         L = lang.upper()
         lines.append(f"    {{SCALE_MAP_{L}, SCALE_ENTRY_COUNT_{L}, AUX_OBJECTS_{L}, AUX_OBJECT_COUNT_{L}}},")
@@ -1429,23 +1437,28 @@ def check_same_structure(ns: dict) -> list[str]:
 
 def main():
     data = {"hu": P.binary()}
-    en = build_other_language("en")
-    errs = check_same_structure(en)
-    if en["MISSING"]:
-        errs.append("hiányzó angol fordítás (tools/i18n/en_vt.py):\n    " +
-                    "\n    ".join(repr(m) for m in sorted(en["MISSING"])))
-    if en["OVERFLOW"]:
-        errs.append("az angol felirat nem fér el:\n    " + "\n    ".join(en["OVERFLOW"]))
+    others = {}
+    errs: list[str] = []
+    for lang in LANGS[1:]:
+        ns = build_other_language(lang)
+        others[lang] = ns
+        errs += check_same_structure(ns)
+        if ns["MISSING"]:
+            errs.append(f"hiányzó {lang} fordítás (tools/i18n/{lang}_vt.py):\n    " +
+                        "\n    ".join(repr(m) for m in sorted(ns["MISSING"])))
+        if ns["OVERFLOW"]:
+            errs.append(f"a {lang} felirat nem fér el:\n    " + "\n    ".join(ns["OVERFLOW"]))
+        data[lang] = ns["P"].binary()
     if errs:
-        print("HIBA – angol pool:\n  " + "\n  ".join(errs), file=sys.stderr)
+        print("HIBA – object pool:\n  " + "\n  ".join(errs), file=sys.stderr)
         return 1
-    data["en"] = en["P"].binary()
     hdr = header_text(data)
-    if en["header_text"](data) != hdr:
+    if any(ns["header_text"](data) != hdr for ns in others.values()):
         print("HIBA – a vt_ids.hpp nyelvenként eltérne", file=sys.stderr)
         return 1
-    sc = scale_header({"hu": P, "en": en["P"]})
-    outs = [(OUT_IOP, data["hu"]), (OUT_IOP_EN, data["en"])]
+    sc = scale_header({"hu": P, **{lang: ns["P"] for lang, ns in others.items()}})
+    files = {"hu": OUT_IOP, "en": OUT_IOP_EN, "ru": OUT_IOP_RU}
+    outs = [(files[lang], data[lang]) for lang in LANGS]
     if "--check" in sys.argv:
         ok = all(f.exists() and f.read_bytes() == b for f, b in outs) and OUT_HPP.exists() and \
             OUT_HPP.read_text(encoding="utf-8") == hdr and OUT_SCALE.exists() and \
@@ -1459,14 +1472,15 @@ def main():
     OUT_HPP.write_text(hdr, encoding="utf-8")
     OUT_SCALE.write_text(sc, encoding="utf-8")
     pics = sum(1 for o in P.objs.values() if o.type == T_PIC)
-    for lang, f in (("hu", OUT_IOP), ("en", OUT_IOP_EN)):
+    for lang in LANGS:
         print(f"Object pool ({lang}): {len(P.objs)} objektum ({pics} kép), {len(data[lang])} bájt → "
-              f"{f.relative_to(ROOT)}")
+              f"{files[lang].relative_to(ROOT)}")
     if "--preview" in sys.argv:
         import types
         import preview
         preview.render_all(sys.modules[__name__], PREVIEW_DIR)
-        preview.render_all(types.SimpleNamespace(**en), PREVIEW_DIR / "en")
+        for lang, ns in others.items():
+            preview.render_all(types.SimpleNamespace(**ns), PREVIEW_DIR / lang)
     return 0
 
 

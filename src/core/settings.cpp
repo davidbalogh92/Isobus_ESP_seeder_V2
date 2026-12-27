@@ -421,7 +421,8 @@ void schema_json_stream(const std::function<void(const std::string &)> &emit) {
         out += "\"}";
     }
     out += "],\"vt_groups\":";
-    out += lang() == Lang::En ? VT_GROUPS_JSON_EN : VT_GROUPS_JSON;
+    out += lang() == Lang::En ? VT_GROUPS_JSON_EN
+         : lang() == Lang::Ru ? VT_GROUPS_JSON_RU : VT_GROUPS_JSON;
     out += ",\"params\":[";
     emit(out);
     for (std::uint16_t i = 0; i < PARAM_COUNT; ++i) {
