@@ -83,7 +83,7 @@ public sealed class MainForm : Form
             ShowConnection(_link.Connected);
             _tabs.Invalidate();
         };
-        if (_settings.Language is "hu" or "en") L.Set(_settings.Language);
+        if (_settings.Language is "hu" or "en" or "ru") L.Set(_settings.Language);
         L.Apply(this);
         Resize += (_, _) => Rescale();
         Shown += (_, _) =>
@@ -149,7 +149,7 @@ public sealed class MainForm : Form
     private void OnState(System.Text.Json.Nodes.JsonNode st)
     {
         var lang = st.S("lang");
-        if (_settings.Language is not ("hu" or "en") && lang is "hu" or "en") L.Set(lang);
+        if (_settings.Language is not ("hu" or "en" or "ru") && lang is "hu" or "en" or "ru") L.Set(lang);
         var s = st["status"];
         var iso = st["isobus"];
         Set(_vt, iso.B("vt_connected") ? "VT ✓" : "VT –", iso.B("vt_connected") ? Theme.Ok : Theme.Muted);

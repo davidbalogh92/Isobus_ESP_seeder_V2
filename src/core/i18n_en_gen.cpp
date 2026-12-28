@@ -1,5 +1,5 @@
 // GENERÁLT FÁJL – ne szerkeszd kézzel! Forrás: tools/i18n/*.py, generátor: tools/gen_i18n.py
-// A firmware magyar szövegeinek angol megfelelője, a magyar szerint (strcmp) rendezve.
+// A firmware magyar szövegeinek en megfelelője, a magyar szerint (strcmp) rendezve.
 #include "seeder/i18n.hpp"
 
 namespace seeder {
@@ -146,7 +146,7 @@ const I18nPair I18N_EN[] = {
     {"Automatikus feltöltés induláskor (sarkokban)", "Automatic pre-fill when starting (headlands)"},
     {"Automatikus sorrend: gép által választott > föld (radar/GPS) > NMEA GPS > traktor kerék. Ha a terminál megosztja a GPS sebességét, az 'NMEA GPS' vagy 'Földsebesség' jön.", "Automatic order: machine selected > ground (radar/GPS) > NMEA GPS > tractor wheel. If the terminal shares its GPS speed, it arrives as 'NMEA GPS' or 'Ground speed'."},
     {"Automatikus szakaszvezérlés (TC-SEC)", "Automatic section control (TC-SEC)"},
-    {"Automatikus: ha a terminál (VT) magyar nyelvű, magyar, minden más nyelvnél – vagy ha a terminál nem küld nyelvet – angol felület a terminálon, a weben és a Windows-programban. Terminál nélkül marad az eddigi nyelv. Magyar / English: mindig az, a terminál nyelvétől függetlenül.", "Automatic: Hungarian if the terminal (VT) is set to Hungarian; with any other language – or if the terminal sends no language – English on the terminal, the web and the Windows program. Without a terminal the current language stays. Magyar / English: always that, whatever the terminal language."},
+    {"Automatikus: ha a terminál (VT) nyelve magyar, orosz vagy angol, azon a nyelven jelenik meg a felület a terminálon, a weben és a Windows-programban; minden más nyelvnél – vagy ha a terminál nem küld nyelvet – angol. Terminál nélkül marad az eddigi nyelv. Magyar / English / Русский: mindig az, a terminál nyelvétől függetlenül.", "Automatic: Hungarian, Russian or English if the terminal (VT) is set to that language; with any other language – or if the terminal sends no language – English on the terminal, the web and the Windows program. Without a terminal the current language stays. Magyar / English / Русский: always that, whatever the terminal language."},
     {"Az 'AUTO' gomb ezt a forrást kapcsolja be. A kézi adagológombok mindig érvényesek: kikapcsolt adagolót az automata sem kapcsol be.", "The 'AUTO' key switches this source on. The manual meter keys always apply: a meter switched off is not switched on by the automatic mode either."},
     {"Az 'Ismert nyomás' kalibrálás állítja be (1,000 = gyári jelleggörbe).", "Set by the 'Known pressure' calibration (1.000 = factory characteristic)."},
     {"Az AgIO 'alhálózat beállítása' (PGN 201) az első három bájtot átírja.", "AgIO 'set subnet' (PGN 201) overwrites the first three bytes."},

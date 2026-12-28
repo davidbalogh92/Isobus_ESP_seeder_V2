@@ -2107,13 +2107,24 @@ TEST(i18n_table_sorted_and_lookup) {
     CHECK(sorted);   // a bináris keresés feltétele (a generátor strcmp szerint rendez)
     // minden bejegyzés megtalálható
     std::size_t found = 0;
-    for (std::size_t i = 0; i < I18N_EN_COUNT; ++i) found += tr_in(Lang::En, I18N_EN[i].hu) == I18N_EN[i].en;
+    for (std::size_t i = 0; i < I18N_EN_COUNT; ++i) found += tr_in(Lang::En, I18N_EN[i].hu) == I18N_EN[i].tr;
     CHECK(found == I18N_EN_COUNT);
     CHECK(std::strcmp(tr_in(Lang::En, "Nincs mérlegadat"), "No scale data") == 0);
     const char *unknown = "Saját növény";
     CHECK(tr_in(Lang::En, unknown) == unknown);       // ismeretlen szöveg (pl. saját profil) változatlan
     CHECK(tr_in(Lang::Hu, "Nincs mérlegadat") != nullptr && std::strcmp(tr_in(Lang::Hu, "Nincs mérlegadat"), "Nincs mérlegadat") == 0);
     CHECK(tr_in(Lang::En, "") != nullptr && tr_in(Lang::En, nullptr) == nullptr);
+    // orosz tábla: rendezve, minden bejegyzés megtalálható
+    CHECK(I18N_RU_COUNT > 300);
+    bool sorted_ru = true;
+    for (std::size_t i = 1; i < I18N_RU_COUNT; ++i) sorted_ru = sorted_ru && std::strcmp(I18N_RU[i - 1].hu, I18N_RU[i].hu) < 0;
+    CHECK(sorted_ru);
+    std::size_t found_ru = 0;
+    for (std::size_t i = 0; i < I18N_RU_COUNT; ++i) found_ru += tr_in(Lang::Ru, I18N_RU[i].hu) == I18N_RU[i].tr;
+    CHECK(found_ru == I18N_RU_COUNT);
+    CHECK(std::strcmp(tr_in(Lang::Ru, "Nincs mérlegadat"), "Нет данных весов") == 0);
+    CHECK(tr_in(Lang::Ru, unknown) == unknown);
+    CHECK(tr_in(Lang::Ru, "") != nullptr && tr_in(Lang::Ru, nullptr) == nullptr);
 }
 
 TEST(i18n_language_switch_affects_messages_and_schema) {
@@ -2135,6 +2146,17 @@ TEST(i18n_language_switch_affects_messages_and_schema) {
     const std::string js = chart::to_json(chart::table(), 85.0f);
     CHECK(js.find("\"Wheat\"") != std::string::npos && js.find("Búza") == std::string::npos);
     CHECK(chart::to_csv(chart::table()).find("Búza") != std::string::npos);
+    set_lang(Lang::Ru);
+    s.scale_tare();
+    CHECK(std::string(s.status().message) == "Нет данных весов");
+    CHECK(std::string(tr(alarm_info(AlarmId::Meter1Stopped).text)) == "Дозатор 1 не вращается");
+    sch = schema_json();
+    CHECK(sch.find("\"lang\":\"ru\"") != std::string::npos);
+    CHECK(sch.find("\"Рабочая ширина\"") != std::string::npos);
+    CHECK(sch.find("\"Munkaszélesség\"") == std::string::npos);
+    CHECK(!apply_command(s, "nincs_ilyen", 0, err));
+    CHECK(err == "Неизвестная команда: nincs_ilyen");
+    CHECK(chart::to_json(chart::table(), 85.0f).find("\"Пшеница\"") != std::string::npos);
     set_lang(Lang::Hu);
     s.scale_tare();
     CHECK(std::string(s.status().message) == "Nincs mérlegadat");

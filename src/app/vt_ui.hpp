@@ -15,6 +15,11 @@ namespace app {
 
 /// UTF-8 → a VT Latin-1 fontja (ő→õ, ű→û, ismeretlen → '?'), legfeljebb max_chars karakter.
 std::string vt_latin1(const char *utf8, std::size_t max_chars);
+/// UTF-8 → a VT ISO 8859-5 (cirill) fontja (orosz pool), legfeljebb max_chars karakter.
+std::string vt_cyrillic(const char *utf8, std::size_t max_chars);
+/// A futásidőben küldött szöveg a terminál betűkészletére kódolva az aktuális nyelv szerint (magyar/angol:
+/// Latin-1, orosz: ISO 8859-5).
+std::string vt_text(const char *utf8, std::size_t max_chars);
 
 /// Geometria oldal vázlata (PIC_GEO index) a csatlakozás és a távolságok szerint.
 int geo_picture(int hitch, float b_m, float c_m);

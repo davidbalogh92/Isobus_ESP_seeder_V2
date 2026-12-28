@@ -48,7 +48,7 @@ class Renderer:
         meta = self.p.objs[font_id].meta
         f = vt_font(meta["size"])
         fw, fh = G.FONT_PX[meta["size"]]
-        s = s.translate(G.LATIN1_MAP)
+        s = s.translate(G.CYR_MAP if getattr(G, "POOL_LANG", "hu") == "ru" else G.LATIN1_MAP)
         tw = d.textlength(s, font=f)
         tx = x if align == 0 else (x + (w - tw) / 2 if align == 1 else x + w - tw)
         d.text((tx, y + (fh - f.size) / 2), s, fill=colour(meta["colour"]), font=f)

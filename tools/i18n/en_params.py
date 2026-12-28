@@ -519,10 +519,13 @@ EN = {
     "Automatikus (a terminál nyelve)": "Automatic (terminal language)",
     "Magyar": "Magyar",
     "English": "English",
-    "Automatikus: ha a terminál (VT) magyar nyelvű, magyar, minden más nyelvnél – vagy ha a terminál nem küld "
-    "nyelvet – angol felület a terminálon, a weben és a Windows-programban. Terminál nélkül marad az eddigi nyelv. "
-    "Magyar / English: mindig az, a terminál nyelvétől függetlenül.":
-        "Automatic: Hungarian if the terminal (VT) is set to Hungarian; with any other language – or if the "
-        "terminal sends no language – English on the terminal, the web and the Windows program. Without a "
-        "terminal the current language stays. Magyar / English: always that, whatever the terminal language.",
+    "Русский": "Русский",
+    "Automatikus: ha a terminál (VT) nyelve magyar, orosz vagy angol, azon a nyelven jelenik meg a felület "
+    "a terminálon, a weben és a Windows-programban; minden más nyelvnél – vagy ha a terminál nem küld "
+    "nyelvet – angol. Terminál nélkül marad az eddigi nyelv. Magyar / English / Русский: mindig az, a "
+    "terminál nyelvétől függetlenül.":
+        "Automatic: Hungarian, Russian or English if the terminal (VT) is set to that language; with any other "
+        "language – or if the terminal sends no language – English on the terminal, the web and the Windows "
+        "program. Without a terminal the current language stays. Magyar / English / Русский: always that, "
+        "whatever the terminal language.",
 }

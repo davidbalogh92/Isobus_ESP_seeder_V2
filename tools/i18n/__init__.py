@@ -1,18 +1,19 @@
-"""Angol nyelv: a magyar → angol szótár egy helyen (VT pool, paraméterek, firmware-szövegek, web, Windows).
+"""Fordítási szótárak: magyar → angol és magyar → orosz, egy helyen (VT pool, paraméterek, firmware, web, Windows).
 
-A szótár több fájlban van (en_vt.py, en_params.py, en_runtime.py, en_web.py, en_windows.py), de egyetlen
-közös táblaként működik: ugyanaz a magyar szöveg mindenhol ugyanazt az angolt kapja (ellentmondás = hiba).
-Kulcsegyezés: az õ/û és ő/ű, a – és - egyenértékű (a VT Latin-1 betűkészlete miatt), a szóköz számít.
+A szótár több fájlban van (en_vt.py, en_params.py, … és ru_vt.py, ru_params.py, …), nyelvenként egy közös
+táblaként működik: ugyanaz a magyar szöveg adott nyelven mindenhol ugyanazt a fordítást kapja (ellentmondás =
+hiba). Kulcsegyezés: az õ/û és ő/ű, a – és - egyenértékű (a VT betűkészlete miatt), a szóköz számít.
 """
 from __future__ import annotations
 
 import importlib
 import re
 
-PARTS = ("en_vt", "en_params", "en_runtime", "en_web", "en_windows")
+LANGS = ("en", "ru")
+PARTS = ("vt", "params", "runtime", "web", "windows")
 _NORM = str.maketrans({"õ": "ő", "Õ": "Ő", "û": "ű", "Û": "Ű", "–": "-", "…": "..."})
 _LETTER = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿőűŐŰ]")
-_table: dict[str, str] | None = None
+_tables: dict[str, dict[str, str]] = {}
 
 
 def norm(s: str) -> str:
@@ -24,44 +25,45 @@ def needs_translation(s: str) -> bool:
     return bool(_LETTER.search(s))
 
 
-def table() -> dict[str, str]:
-    """A teljes szótár (normalizált magyar kulcs → angol). Ellentmondó fordításnál kivételt dob."""
-    global _table
-    if _table is None:
+def table(lang: str = "en") -> dict[str, str]:
+    """A teljes szótár adott nyelven (normalizált magyar kulcs → fordítás). Ellentmondó fordításnál kivételt dob."""
+    if lang not in _tables:
         t: dict[str, str] = {}
         origin: dict[str, str] = {}
         errors = []
         for part in PARTS:
             try:
-                mod = importlib.import_module(f"i18n.{part}")
+                mod = importlib.import_module(f"i18n.{lang}_{part}")
             except ModuleNotFoundError:
                 continue
-            for hu, en in mod.EN.items():
+            for hu, tr in getattr(mod, lang.upper()).items():
                 k = norm(hu)
-                if k in t and norm(t[k]) != norm(en):
-                    errors.append(f"{hu!r}: {origin[k]} = {t[k]!r}, {part} = {en!r}")
-                t[k] = en
-                origin.setdefault(k, part)
+                if k in t and norm(t[k]) != norm(tr):
+                    errors.append(f"{hu!r}: {origin[k]} = {t[k]!r}, {lang}_{part} = {tr!r}")
+                t[k] = tr
+                origin.setdefault(k, f"{lang}_{part}")
         if errors:
             raise ValueError("ellentmondó fordítás:\n  " + "\n  ".join(errors))
-        _table = t
-    return _table
+        _tables[lang] = t
+    return _tables[lang]
 
 
-_vt_only: dict[str, str] | None = None
+_vt_only: dict[str, dict[str, str]] = {}
 
 
-def lookup(hu: str, vt: bool = False) -> str | None:
-    """vt=True: a VT-n rövidebb alak elsőbbséget kap (en_vt.EN_VT_ONLY), ha ugyanaz a magyar szöveg a weben
-    hosszabb angolt kap (pl. a paraméter teljes és rövid felirata azonos magyarul)."""
-    global _vt_only
+def lookup(hu: str, vt: bool = False, lang: str = "en") -> str | None:
+    """vt=True: a VT-n rövidebb alak elsőbbséget kap (en_vt.EN_VT_ONLY / ru_vt.RU_VT_ONLY), ha ugyanaz a magyar
+    szöveg a weben hosszabb fordítást kap (pl. a paraméter teljes és rövid felirata azonos magyarul)."""
     if vt:
-        if _vt_only is None:
-            from i18n import en_vt
-            _vt_only = {norm(k): v for k, v in getattr(en_vt, "EN_VT_ONLY", {}).items()}
-        if norm(hu) in _vt_only:
-            return _vt_only[norm(hu)]
-    return table().get(norm(hu))
+        if lang not in _vt_only:
+            try:
+                mod = importlib.import_module(f"i18n.{lang}_vt")
+                _vt_only[lang] = {norm(k): v for k, v in getattr(mod, f"{lang.upper()}_VT_ONLY", {}).items()}
+            except ModuleNotFoundError:
+                _vt_only[lang] = {}
+        if norm(hu) in _vt_only[lang]:
+            return _vt_only[lang][norm(hu)]
+    return table(lang).get(norm(hu))
 
 
 def printf_specs(s: str) -> list[str]:

@@ -40,6 +40,8 @@ extern const char pool_bin_start[] asm("_binary_object_pool_iop_start");
 extern const char pool_bin_end[] asm("_binary_object_pool_iop_end");
 extern const char pool_en_bin_start[] asm("_binary_object_pool_en_iop_start");
 extern const char pool_en_bin_end[] asm("_binary_object_pool_en_iop_end");
+extern const char pool_ru_bin_start[] asm("_binary_object_pool_ru_iop_start");
+extern const char pool_ru_bin_end[] asm("_binary_object_pool_ru_iop_end");
 extern const char index_html_end[] asm("_binary_index_html_end");
 
 namespace web {
@@ -112,6 +114,8 @@ esp_err_t api_pool(httpd_req_t *req) {
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     if (seeder::lang() == seeder::Lang::En)
         return httpd_resp_send(req, pool_en_bin_start, static_cast<ssize_t>(pool_en_bin_end - pool_en_bin_start));
+    if (seeder::lang() == seeder::Lang::Ru)
+        return httpd_resp_send(req, pool_ru_bin_start, static_cast<ssize_t>(pool_ru_bin_end - pool_ru_bin_start));
     return httpd_resp_send(req, pool_bin_start, static_cast<ssize_t>(pool_bin_end - pool_bin_start));
 }
 

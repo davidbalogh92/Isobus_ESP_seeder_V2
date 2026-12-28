@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SeederVT.Core;
 
-/// <summary>A Windows-program magyar szövegeinek angol megfelelője.</summary>
+/// <summary>A Windows-program magyar szövegeinek en megfelelője.</summary>
 public static class I18nEn
 {
     public static readonly Dictionary<string, string> Table = new()

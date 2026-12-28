@@ -3,10 +3,10 @@
 //   1. csatorna: egy VT-szerver és egy TC-szerver (AgIsoStack++)
 // Ellenőrzi: címfoglalás, object pool feltöltés (+ átméretezés más VT felbontásra), VT értékfrissítés,
 // softkey és beviteli események, DDOP feltöltés, TC-SEC szakaszparancs, TC-GEO előírt érték (kg/ha),
-// a terminál nyelve szerinti pool (magyar / angol), és nyelvváltáskor az újracsatlakozás a másik poollal.
+// a terminál nyelve szerinti pool (magyar / angol / orosz), és nyelvváltáskor az újracsatlakozás a másik poollal.
 //
-// Használat: isobus_sim <object_pool.iop> <object_pool_en.iop> [vt_szélesség=400] [softkey_szélesség=120]
-//            [softkey_magasság=80] [vt_nyelv=hu | en | de | - (nem küld nyelvet)]
+// Használat: isobus_sim <object_pool.iop> <object_pool_en.iop> <object_pool_ru.iop> [vt_szélesség=400]
+//            [softkey_szélesség=120] [softkey_magasság=80] [vt_nyelv=hu | en | ru | de | - (nem küld nyelvet)]
 #include "ext_display.hpp"
 #include "ext_display_protocol.h"
 #include "seeder_app.hpp"
@@ -276,22 +276,23 @@ bool wait_for(const std::function<bool()> &cond, const std::function<void()> &st
 } // namespace
 
 int main(int argc, char **argv) {
-    if (argc < 3) {
-        std::cerr << "Használat: isobus_sim <object_pool.iop> <object_pool_en.iop> [vt_px] [softkey_px] "
-                     "[softkey_magasság_px] [hu|en|de|-]\n";
+    if (argc < 4) {
+        std::cerr << "Használat: isobus_sim <object_pool.iop> <object_pool_en.iop> <object_pool_ru.iop> [vt_px] "
+                     "[softkey_px] [softkey_magasság_px] [hu|en|ru|de|-]\n";
         return 2;
     }
-    const std::uint16_t vt_px = argc > 3 ? static_cast<std::uint16_t>(std::atoi(argv[3])) : 400;
-    const std::uint8_t sk_px = argc > 4 ? static_cast<std::uint8_t>(std::atoi(argv[4])) : 120;
-    const std::uint8_t skh_px = argc > 5 ? static_cast<std::uint8_t>(std::atoi(argv[5])) : 80;
-    const std::string vt_lang = argc > 6 ? argv[6] : "hu";
+    const std::uint16_t vt_px = argc > 4 ? static_cast<std::uint16_t>(std::atoi(argv[4])) : 400;
+    const std::uint8_t sk_px = argc > 5 ? static_cast<std::uint8_t>(std::atoi(argv[5])) : 120;
+    const std::uint8_t skh_px = argc > 6 ? static_cast<std::uint8_t>(std::atoi(argv[6])) : 80;
+    const std::string vt_lang = argc > 7 ? argv[7] : "hu";
     auto read_file = [](const char *path) {
         std::ifstream f(path, std::ios::binary);
         return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     };
     const std::vector<std::uint8_t> pool = read_file(argv[1]);
     const std::vector<std::uint8_t> pool_en = read_file(argv[2]);
-    if (pool.empty() || pool_en.empty()) return 2;
+    const std::vector<std::uint8_t> pool_ru = read_file(argv[3]);
+    if (pool.empty() || pool_en.empty() || pool_ru.empty()) return 2;
 
     static QuietLogger logger;
     isobus::CANStackLogger::set_can_stack_logger_sink(&logger);
@@ -322,7 +323,7 @@ int main(int argc, char **argv) {
     // a terminál nyelve (Language Command): kérésre válaszol, "-" esetén nem küld nyelvet
     if (vt_lang != "-") {
         vt.get_language_command_interface().set_language_code(vt_lang);
-        vt.get_language_command_interface().set_country_code(vt_lang == "hu" ? "HU" : "GB");
+        vt.get_language_command_interface().set_country_code(vt_lang == "hu" ? "HU" : vt_lang == "ru" ? "RU" : "GB");
     }
     if (!vt.get_language_command_interface().get_initialized()) vt.get_language_command_interface().initialize();
     SimTC tc(tc_cf);
@@ -359,7 +360,8 @@ int main(int argc, char **argv) {
     }
     app::SeederApp seeder_app(shared);
     check(seeder_app.start(0, {pool.data(), static_cast<std::uint32_t>(pool.size())},
-                           {pool_en.data(), static_cast<std::uint32_t>(pool_en.size())}),
+                           {pool_en.data(), static_cast<std::uint32_t>(pool_en.size())},
+                           {pool_ru.data(), static_cast<std::uint32_t>(pool_ru.size())}),
           "ECU indítás");
 
     auto step = [&]() {
@@ -373,12 +375,18 @@ int main(int argc, char **argv) {
     check(vt.parsed, "a VT szerver hibátlanul feldolgozta a (méretezett) poolt");
     {
         const bool hu = vt_lang == "hu";
+        const bool ru = vt_lang == "ru";
+        const char *want_pool = hu ? "hu" : (ru ? "ru" : "en");
+        const seeder::Lang want_lang = hu ? seeder::Lang::Hu : (ru ? seeder::Lang::Ru : seeder::Lang::En);
         const auto d = seeder_app.diag();
         std::printf("       terminál nyelve: \"%s\", pool: %s, állapotsor: \"%s\"\n", d.vt_language.c_str(),
                     d.vt_pool_lang.c_str(), vt.str(vt::STR_MSG_OFF).c_str());
-        check(d.vt_pool_lang == (hu ? "hu" : "en") && seeder::lang() == (hu ? seeder::Lang::Hu : seeder::Lang::En),
-              hu ? "magyar terminál → magyar pool és felület" : "nem magyar (vagy néma) terminál → angol pool és felület");
-        check(vt.str(vt::STR_MSG_OFF) == (hu ? "VET\xC9S KI" : "SEEDING OFF"), "a terminálon a pool szövege a nyelvnek megfelelő");
+        check(d.vt_pool_lang == want_pool && seeder::lang() == want_lang,
+              hu ? "magyar terminál → magyar pool és felület"
+                 : ru ? "orosz terminál → orosz pool és felület"
+                      : "nem magyar/orosz (vagy néma) terminál → angol pool és felület");
+        check(vt.str(vt::STR_MSG_OFF) == (hu ? "VET\xC9S KI" : ru ? "\xBF\xBE\xC1\xB5\xB2\x20\xB2\xCB\xBA\xBB" : "SEEDING OFF"),
+              "a terminálon a pool szövege a nyelvnek megfelelő");
         check(d.vt_language == (vt_lang == "-" ? "" : vt_lang), "a terminál nyelvkódja megérkezett (vagy nem küldött)");
     }
     {

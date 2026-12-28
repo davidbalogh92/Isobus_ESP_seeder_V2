@@ -168,7 +168,11 @@ std::string SeederApp::keya_json() const { return keya_->json(); }
 bool SeederApp::aux_input(std::uint16_t function, std::uint16_t value1) { return aux_->on_input(function, value1); }
 
 const char *SeederApp::pool_version(seeder::Lang l) {
-    return l == seeder::Lang::En ? vt::POOL_VERSION_EN : vt::POOL_VERSION_HU;
+    switch (l) {
+    case seeder::Lang::En: return vt::POOL_VERSION_EN;
+    case seeder::Lang::Ru: return vt::POOL_VERSION_RU;
+    default: return vt::POOL_VERSION_HU;
+    }
 }
 
 std::string SeederApp::virtual_vt_json() const {
@@ -189,11 +193,12 @@ SeederApp::~SeederApp() {
     if (vt_) vt_->terminate();
 }
 
-bool SeederApp::start(std::uint8_t can_channel, PoolImage hu, PoolImage en) {
-    if (!hu.data || hu.size < 256 || !en.data || en.size < 256) return false;
+bool SeederApp::start(std::uint8_t can_channel, PoolImage hu, PoolImage en, PoolImage ru) {
+    if (!hu.data || hu.size < 256 || !en.data || en.size < 256 || !ru.data || ru.size < 256) return false;
     can_channel_ = can_channel;
     pools_[0] = hu;
     pools_[1] = en;
+    pools_[2] = ru;
     int delay = 0;
     {
         std::lock_guard<std::mutex> g(shared_.lock);
@@ -201,6 +206,7 @@ bool SeederApp::start(std::uint8_t can_channel, PoolImage hu, PoolImage en) {
         const int ui_lang = shared_.core.settings().ui_lang;
         if (ui_lang == 1) seeder::set_lang(seeder::Lang::Hu);
         else if (ui_lang == 2) seeder::set_lang(seeder::Lang::En);
+        else if (ui_lang == 3) seeder::set_lang(seeder::Lang::Ru);
     }
     if (delay > 0) {
         // a címigénylés (bejelentkezés a buszra) később indul, hogy a lassabban induló terminál lássa
@@ -377,6 +383,7 @@ void SeederApp::update(float dt_s, const HwInputs &hw) {
     }
     if (snap.set.ui_lang == 1) seeder::set_lang(seeder::Lang::Hu);   // kényszerített nyelv: ISOBUS nélkül is
     else if (snap.set.ui_lang == 2) seeder::set_lang(seeder::Lang::En);
+    else if (snap.set.ui_lang == 3) seeder::set_lang(seeder::Lang::Ru);
     if (!started_) return;
     vt_language_step(dt_s, snap.set.ui_lang);
     update_ext_display(snap);
@@ -643,10 +650,11 @@ constexpr float LANG_WAIT_S = 3.0f;   ///< ennyi ideig várunk a terminál nyelv
 }
 
 void SeederApp::vt_begin(seeder::Lang l) {
-    const PoolImage &p = pools_[l == seeder::Lang::En ? 1 : 0];
+    const std::size_t idx = pool_index(l);
+    const PoolImage &p = pools_[idx];
     g_pool.pool = p.data;
     g_pool.size = p.size;
-    g_pool.tables = &vt::POOL_TABLES[l == seeder::Lang::En ? 1 : 0];
+    g_pool.tables = &vt::POOL_TABLES[idx];
     g_pool.ready = false;
     // saját méretezés feltöltés közben (lásd pool_chunk): a 400×400-ra tervezett pool a terminál
     // maszkjához, a softkey-képek a gomb valódi méretéhez igazodnak
@@ -671,10 +679,12 @@ void SeederApp::vt_language_step(float dt_s, int ui_lang) {
     seeder::Lang want = seeder::Lang::Hu;
     if (ui_lang == 1) want = seeder::Lang::Hu;
     else if (ui_lang == 2) want = seeder::Lang::En;
+    else if (ui_lang == 3) want = seeder::Lang::Ru;
     else if (lc.get_language_command_timestamp() != 0) {
         const std::string code = lc.get_language_code();
-        want = (code.size() >= 2 && (code[0] == 'h' || code[0] == 'H') && (code[1] == 'u' || code[1] == 'U'))
-                   ? seeder::Lang::Hu : seeder::Lang::En;
+        const bool hu = code.size() >= 2 && (code[0] == 'h' || code[0] == 'H') && (code[1] == 'u' || code[1] == 'U');
+        const bool ru = code.size() >= 2 && (code[0] == 'r' || code[0] == 'R') && (code[1] == 'u' || code[1] == 'U');
+        want = hu ? seeder::Lang::Hu : (ru ? seeder::Lang::Ru : seeder::Lang::En);
     } else {
         known = false;
     }

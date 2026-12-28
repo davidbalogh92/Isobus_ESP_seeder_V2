@@ -46,14 +46,15 @@ public sealed class SystemPage : UserControl
         opts.Controls.Add(poll);
         // nyelv: automatikus = a vezérlőé (a terminál nyelve vagy a vezérlő „Nyelv” beállítása szerint)
         var lang = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 230 };
-        lang.Items.AddRange(new object[] { "Automatikus / Automatic", "Magyar", "English" });
-        lang.SelectedIndex = settings.Language == "hu" ? 1 : settings.Language == "en" ? 2 : 0;
+        lang.Items.AddRange(new object[] { "Automatikus / Automatic", "Magyar", "English", "Русский" });
+        lang.SelectedIndex = settings.Language == "hu" ? 1 : settings.Language == "en" ? 2 : settings.Language == "ru" ? 3 : 0;
         lang.SelectedIndexChanged += (_, _) =>
         {
-            settings.Language = lang.SelectedIndex == 1 ? "hu" : lang.SelectedIndex == 2 ? "en" : "auto";
+            settings.Language = lang.SelectedIndex == 1 ? "hu" : lang.SelectedIndex == 2 ? "en"
+                              : lang.SelectedIndex == 3 ? "ru" : "auto";
             settings.Save();
             if (settings.Language != "auto") L.Set(settings.Language);
-            else if (_link.State?.S("lang") is "hu" or "en") L.Set(_link.State.S("lang"));
+            else if (_link.State?.S("lang") is "hu" or "en" or "ru") L.Set(_link.State.S("lang"));
         };
         opts.Controls.Add(Theme.Lbl(L.N("Nyelv / Language:")));
         opts.Controls.Add(lang);
